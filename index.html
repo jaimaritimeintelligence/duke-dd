@@ -14,6 +14,7 @@
 <title>Front Duke DD 2026</title>
 <script src="config.js"></script>
 <style>
+main,#sheet{overflow-wrap:anywhere}
 :root{--navy:#0b2942;--navy2:#123a5c;--sea:#1f7ab8;--sky:#e8f2fa;--bg:#f2f5f8;--card:#fff;--ink:#13212e;--mut:#5d6d7a;--line:#dce3ea;--ok:#17803f;--okb:#e3f4e9;--warn:#9a5a00;--warnb:#fff1d6;--bad:#b3261e;--badb:#fde7e4;--chip:#eef2f6;--deck:#1f7ab8;--eng:#c2571a;--r:16px}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c141c;--card:#152230;--ink:#e7eef5;--mut:#9cadbc;--line:#253546;--sky:#14304a;--chip:#1e2d3c;--okb:#12301e;--warnb:#33270e;--badb:#3a1613;--ok:#5ccf8a;--warn:#f0b257;--bad:#ff8b80}}
 :root[data-theme="dark"]{--bg:#0c141c;--card:#152230;--ink:#e7eef5;--mut:#9cadbc;--line:#253546;--sky:#14304a;--chip:#1e2d3c;--okb:#12301e;--warnb:#33270e;--badb:#3a1613;--ok:#5ccf8a;--warn:#f0b257;--bad:#ff8b80}
@@ -87,7 +88,6 @@ body.chatview main{padding-bottom:150px}#cl{display:flex;flex-direction:column;g
 .crow{display:flex;gap:6px;align-items:flex-end}.crow textarea{flex:1;min-height:42px;max-height:120px;resize:none;padding:10px 12px;border-radius:21px;font-size:16px}.cbtn{width:44px;height:44px;padding:0;border-radius:22px;font-size:19px;flex:0 0 auto}.cbtn.rec{background:var(--bad);color:#fff}
 .cmen{display:flex;flex-wrap:wrap;gap:6px;max-height:150px;overflow:auto;padding-bottom:8px}.cmen button{padding:7px 11px;font-size:13.5px;border-radius:99px;background:var(--chip);color:var(--ink)}
 #navq{display:none;position:fixed;inset:0;z-index:300;background:rgba(5,20,35,.55);align-items:center;justify-content:center;padding:20px}#navq.show{display:flex}.nq{background:var(--card,#fff);border-radius:16px;padding:18px;max-width:380px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.3)}.nqb{display:flex;gap:10px;margin-top:14px}.nqb button{flex:1}
-#pibar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(74px + env(safe-area-inset-bottom));z-index:250;background:var(--navy);color:#fff;font-size:12.5px;font-weight:700;padding:6px 12px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25);white-space:nowrap;pointer-events:none}
 .catt{display:flex;gap:6px;padding-bottom:8px}.ca.cadoc{width:130px;font-size:20px;padding:0 24px 0 6px}.cadoc span{display:flex;flex-direction:column;align-items:center;min-width:0;width:100%}.cadoc small{font-size:10.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ca{position:relative;width:60px;height:60px;border-radius:10px;overflow:hidden;background:#0b2942;color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px}.ca img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}.ca .x{position:absolute;top:2px;right:2px;width:22px;height:22px;padding:0;border-radius:11px;font-size:12px;background:rgba(0,0,0,.6);color:#fff}
 .mpop{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:none;align-items:flex-start;justify-content:center;padding:70px 16px 16px}.mpop.show{display:flex}
 .mp{background:var(--card);color:var(--ink);border-radius:16px;padding:14px 16px;width:100%;max-width:460px;border:3px solid #f0a020;box-shadow:0 10px 40px rgba(0,0,0,.35)}.mph{font-weight:800;font-size:17px;margin-bottom:8px;color:#c25e00}.mpi{border-top:1px solid var(--line);padding:7px 0}
@@ -212,7 +212,7 @@ async function instDiag(){const el=$('#instDiag');if(!el)return;const row=(ok,t,
  $('#dcopy').onclick=()=>{const t=rep+'\n'+el.innerText.replace('Copy this check for Chief','');try{navigator.clipboard.writeText(t);toast('Copied – paste it in WhatsApp to the Chief')}catch(e){toast('Copy not allowed on this phone')}}}
 "use strict";
 /* ================= constants ================= */
-const VERSION='2.7.0';
+const VERSION='2.7.1';
 const CFG=Object.assign({SERVER_URL:'',VESSEL:'MT Front Duke'},window.APP_CONFIG||{});
 const RANKS=[['Master','Deck'],['Chief Officer','Deck'],['Second Officer','Deck'],['Third Officer','Deck'],['Deck Cadet','Deck'],['Chief Engineer','Engine'],['Second Engineer','Engine'],['Third Engineer','Engine'],['Fourth Engineer','Engine'],['Electrical Engineer','Engine'],['ECR','Engine'],['CCR','Deck'],['Superintendent','Office'],['Yard visitor','Office']];
 const REPORT_RANKS=['Chief Engineer','Master','Chief Officer','Second Engineer','Electrical Engineer','Vessel Manager','ECR','CCR'];
@@ -235,6 +235,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const ymdL=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const nowTime=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 function toast(t,ms,green){const e=$('#toast');e.classList.toggle('green',!!green);e.textContent=t;e.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>e.style.display='none',ms||2600)}
@@ -564,7 +565,7 @@ function renderUpdate(){const u=UPD;if(!u.step)resetUpd();
   $('#un').onclick=()=>{cstop();const n=L.filter(f=>(f.cap||'').trim()).length;if(n<need){toast(need===1?'Please name the photo':'Please name at least 2 photos ('+n+' named)');return}L.forEach(f=>{f.cap=(f.cap||'').trim()});u.step=nextOf(u,6);renderUpdate()};return}
  if(u.step===7){const cur=jobState(u.job);const today_=today();
   const det=u.jst==='ip'?`<label class="l">Which stage?</label><div class="seg wrap" id="subs">${SUBS.map(x=>`<button data-sub="${esc(x)}" class="${u.sub===x?'on':''}">${esc(x)}</button>`).join('')}</div>
-   <label class="l">What is the job status now? <span class="req">required</span></label><textarea id="stc" placeholder="e.g. Motor sent to yard workshop for bearing renewal">${esc(u.stc)}</textarea>`
+   <label class="l">What is the job status now? <span id="stcreq">${u.sub?'<span class="mut">optional – stage chosen</span>':'<span class="req">required if no stage is chosen</span>'}</span></label><textarea id="stc" placeholder="e.g. Motor sent to yard workshop for bearing renewal">${esc(u.stc)}</textarea>`
   :u.jst==='co'?`<label class="l">Completed on <span class="req">required</span></label><input type="date" id="cd" value="${esc(u.cdate||today_)}" max="${today_}">
    <label class="l">Comment <span class="req">required</span></label><textarea id="stc" placeholder="e.g. Tested OK, running normal">${esc(u.stc)}</textarea>`
   :u.jst==='ca'?`<label class="l">Reason for cancellation <span class="req">required</span></label><textarea id="stc" placeholder="Why is this job cancelled?">${esc(u.stc)}</textarea>
@@ -592,7 +593,7 @@ function renderUpdate(){const u=UPD;if(!u.step)resetUpd();
    try{await saveEntry(e)}catch(err){toast('Could not save on this phone: '+err.message+' – phone storage may be full',6000);$('#un').disabled=false;return}
    resetUpd();UPD.step=0;S.view='timeline';render();toast('📱 Saved on this phone – sending…');sendReceive('save')};return}}
 function statusProblem(u){if(!u.job)return '';if(!JST[u.jst])return 'Please choose the job status';
- if(u.jst==='ip'){if(!u.sub)return 'Please choose the stage of work';if(!u.stc)return 'Please write the job status'}
+ if(u.jst==='ip'){if(!u.sub&&!(u.stc||'').trim())return 'Please choose the stage of work, or write the job status'}
  if(u.jst==='co'){if(!u.cdate)return 'Please choose the completion date';if(u.cdate>today())return 'Completion date cannot be in the future';if(!u.stc)return 'Please write a comment'}
  if(u.jst==='ca'){if(!u.stc)return 'Please write the reason for cancellation';if(!u.appr)return 'Please answer: VM / Owner approval obtained?'}
  return ''}
@@ -759,8 +760,8 @@ async function piDownloadAll(btn,quiet){await piLoad();if(!navigator.onLine){if(
  const L=PI.files.slice(),tot=L.reduce((a,x)=>a+(x.s||0),0);let done=0,got=0,fail=0;
  for(const x of L){const fid='drv_'+x.id;let have=false;try{have=!!(await DB.get('blobs',fid))}catch(e){}
   if(!have){try{const r=await api('file',{driveId:x.id},120000);await DB.put('blobs',b64ToBlob(r.b64,r.mime),fid);got++}catch(e){fail++}}
-  done++;if(btn)btn.textContent=`⏳ ${done} / ${L.length} files…`;if(quiet&&$('#pibar'))$('#pibar').textContent=`⬇ P.O & invoices to this phone: ${done} / ${L.length}`}
- if(btn)btn.textContent='⬇ Keep all P.O & invoices on this phone';if(quiet&&$('#pibar'))$('#pibar').remove();toast(`✅ ${L.length-fail} of ${L.length} P.O / invoice files are on this phone (${fmtMB(tot)})${fail?' · '+fail+' failed – '+(quiet?'will finish next time the app opens':'try again'):''}`,6000,true);return {fail,total:L.length}}
+  done++;if(btn)btn.textContent=`⏳ ${done} / ${L.length} files…`}
+ if(btn)btn.textContent='⬇ Keep all P.O & invoices on this phone';toast(`✅ ${L.length-fail} of ${L.length} P.O / invoice files are on this phone (${fmtMB(tot)})${fail?' · '+fail+' failed – '+(quiet?'will finish next time the app opens':'try again'):''}`,6000,true);return {fail,total:L.length}}
 async function piRefresh(force){if(!navigator.onLine||!CFG.SERVER_URL)return false;try{const r=await api('poinv',force?{fresh:1}:{},60000);PI={files:r.files||[],time:Date.now()};await DB.put('kv',PI,'poinv');return true}catch(e){return false}}
 const piMime=n=>/\.pdf$/i.test(n)?'application/pdf':/\.jpe?g$/i.test(n)?'image/jpeg':/\.png$/i.test(n)?'image/png':/\.heic$/i.test(n)?'image/heic':'application/octet-stream';
 function piDocs(o,k){const key=pkey(o.no),out=[],seen=new Set();
@@ -775,9 +776,9 @@ function piTabsHtml(o){const np=piDocs(o,'P').length,ni=piDocs(o,'I').length,inv
  ${PIT&&(PIT==='P'||inv)?'':`<div class="atabs pitabs${inv?'':' one'}" style="margin-top:8px"><button class="t-c" data-piadd="P">➕ Add P.O</button>${inv?'<button class="t-s" data-piadd="I">➕ Add Invoice</button>':''}</div>`}<input type="file" id="pifile" accept="application/pdf,image/*" multiple hidden>${inv?'':'<div class="xs mut">Service requisition – P.O only, no invoice needed</div>'}`}
 function piPane(o,k){const L=piDocs(o,k),nm=k==='P'?'P.O':'Invoice';
  const empty=k==='I'&&o.cancelled?'Cancelled by office – no invoice expected.':k==='I'&&!piRcv(o)?'No invoice yet – spares not received yet. Add it when it comes.':k==='I'?'Spares received but invoice missing – please add it.':`No ${nm} in the folder yet.`;
- return `${L.map(d=>`<div class="srf" data-pif="${esc(d.f.fid)}"><b>${/^image\//.test(d.f.mime)?'🖼️':'📕'}</b><span>${esc(d.f.name)}<small>${fmtMB(d.f.size)}${d.t?' · '+esc(longD(new Date(d.t).toISOString().slice(0,10))):''}${d.by?' · added by '+esc(d.by):''}${d.pend?' · 🕓 waiting to send':''} · <em class="pist">tap to open</em></small></span></div>`).join('')||`<div class="s mut" style="padding:4px 2px">${esc(empty)}</div>`}
+ return `${L.map(d=>`<div class="srf" data-pif="${esc(d.f.fid)}"><b>${/^image\//.test(d.f.mime)?'🖼️':'📕'}</b><span>${esc(d.f.name)}<small>${fmtMB(d.f.size)}${d.t?' · '+esc(longD(ymdL(d.t))):''}${d.by?' · added by '+esc(d.by):''}${d.pend?' · 🕓 waiting to send':''} · <em class="pist">tap to open</em></small></span></div>`).join('')||`<div class="s mut" style="padding:4px 2px">${esc(empty)}</div>`}
  <button class="ghost" style="width:100%;margin-top:8px" data-piadd="${k}">➕ Add ${nm}</button>
- <div class="xs mut" style="margin-top:6px">${PI&&PI.time?'Folder list checked '+esc(longD(new Date(PI.time).toISOString().slice(0,10)))+' '+new Date(PI.time).toTimeString().slice(0,5):'Folder list not loaded yet – needs internet once'} · opened files stay on this phone for offline</div>`}
+ <div class="xs mut" style="margin-top:6px">${PI&&PI.time?'Folder list checked '+esc(longD(ymdL(PI.time)))+' '+new Date(PI.time).toTimeString().slice(0,5):'Folder list not loaded yet – needs internet once'} · opened files stay on this phone for offline</div>`}
 function piRedraw(o){const w=$("#piw");if(!w||w.dataset.no!==o.no||!$('#sheet').classList.contains('show'))return;w.innerHTML=piTabsHtml(o);piBind(o,true)}
 async function piBind(o,noFetch){await piLoad();if(!$('#pitabs'))return;
  if(!noFetch){piRedraw(o);if(Date.now()-(PI.time||0)>5*60*1000)piRefresh().then(ok=>{if(ok)piRedraw(o)});return}
