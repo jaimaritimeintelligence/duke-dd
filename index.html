@@ -102,7 +102,7 @@ a.btn{display:block;text-align:center;text-decoration:none;border-radius:12px;pa
 .srr{border-top:1px solid var(--line);padding:9px 0}.srj .srr:first-of-type{border-top:0}.srjh{cursor:pointer;margin-bottom:4px}.srt{font-size:15px}
 .pitabs{grid-template-columns:1fr 1fr;margin:10px 0 4px}.pitabs.one{grid-template-columns:1fr}.pitabs button{font-size:14px!important;padding:10px 4px!important}.pitabs button.miss i{background:#c0392b;color:#fff!important}.pitabs button i{white-space:nowrap}.picx{background:#fbe9e7;color:#a8261b;border:1.5px solid #e3a59d;border-radius:10px;padding:8px 10px;font-weight:800;margin:8px 0;text-align:center}
 .srf{display:flex;gap:8px;align-items:center;background:var(--chip);border-radius:10px;padding:8px 10px;margin-top:6px;cursor:pointer}.srf b{font-size:22px}.srf span{flex:1;font-size:13.5px;font-weight:600;overflow-wrap:anywhere}.srf small{display:block;font-weight:400;color:var(--mut)}.srdel{margin-top:6px}
-.hero .txt{position:relative}.hero h1{margin:0;font-size:24px;letter-spacing:.3px}.hero p{margin:2px 0 0;opacity:.85;font-size:13.5px}
+.hero .txt{position:relative;z-index:2}.hero .edtxt{z-index:6;font:inherit;color:inherit;background:rgba(0,0,0,.18);border:2px dashed rgba(255,255,255,.85);border-radius:12px;padding:6px 10px;margin:0;text-align:left;cursor:pointer;pointer-events:auto;display:block;width:auto;max-width:100%;box-shadow:none}.hero .edtxt h1,.hero .edtxt p{margin:0}.hero.editing .edtxt{pointer-events:auto;align-self:flex-start}.edpen{display:inline-block;margin-top:6px;background:#fff;color:var(--navy);font-size:12px;font-weight:800;border-radius:999px;padding:3px 10px}.edcred{border:2px dashed var(--line);border-radius:8px;padding:4px 8px;cursor:pointer}.hero h1{margin:0;font-size:24px;letter-spacing:.3px}.hero p{margin:2px 0 0;opacity:.85;font-size:13.5px}
 .big2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
 .bigbtn{border-radius:20px;padding:20px 14px;min-height:118px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;text-align:left;font-size:18px;box-shadow:0 6px 18px rgba(11,41,66,.18)}
 .bigbtn .ic{font-size:30px}.bigbtn small{display:block;font-weight:400;font-size:12.5px;opacity:.85}
@@ -212,7 +212,7 @@ async function instDiag(){const el=$('#instDiag');if(!el)return;const row=(ok,t,
  $('#dcopy').onclick=()=>{const t=rep+'\n'+el.innerText.replace('Copy this check for Chief','');try{navigator.clipboard.writeText(t);toast('Copied – paste it in WhatsApp to the Chief')}catch(e){toast('Copy not allowed on this phone')}}}
 "use strict";
 /* ================= constants ================= */
-const VERSION='2.6.0';
+const VERSION='2.7.0';
 const CFG=Object.assign({SERVER_URL:'',VESSEL:'MT Front Duke'},window.APP_CONFIG||{});
 const RANKS=[['Master','Deck'],['Chief Officer','Deck'],['Second Officer','Deck'],['Third Officer','Deck'],['Deck Cadet','Deck'],['Chief Engineer','Engine'],['Second Engineer','Engine'],['Third Engineer','Engine'],['Fourth Engineer','Engine'],['Electrical Engineer','Engine'],['ECR','Engine'],['CCR','Deck'],['Superintendent','Office'],['Yard visitor','Office']];
 const REPORT_RANKS=['Chief Engineer','Master','Chief Officer','Second Engineer','Electrical Engineer','Vessel Manager','ECR','CCR'];
@@ -336,7 +336,7 @@ async function compress(file){if(!/^image\//.test(file.type)||/gif|svg/.test(fil
   const M=1600,k=Math.min(1,M/Math.max(img.naturalWidth,img.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
   c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
   const b=await new Promise(res=>c.toBlob(res,'image/jpeg',0.8));return b&&b.size<file.size?b:file}catch(e){return file}}
-const MAX5=5*1024*1024;
+const MAX5=5*1024*1024,DOCMAX=20*1024*1024;
 const isPhoto=f=>/^image\//.test(f.type||'')&&!/gif|svg/.test(f.type||'');
 /* photo over 5 MB → made smaller until it is under 5 MB (null if the phone cannot read it) */
 async function fit5(f){if(!isPhoto(f)||f.size<=MAX5)return f;
@@ -386,11 +386,29 @@ window.addEventListener('popstate',()=>{if(NAV.skip){NAV.skip=false;navSync();re
  navBack()});
 /* speech recognition (live text) */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-function startDictation(onText,onEnd,continuous){if(!SR)return null;const r=new SR();r.lang='en-IN';r.interimResults=true;r.continuous=!!continuous;let stopped=false,finals='';
- r.onresult=ev=>{let interim='';for(let i=ev.resultIndex;i<ev.results.length;i++){const t=ev.results[i][0].transcript;if(ev.results[i].isFinal)finals+=t.trim()+' ';else interim+=t}onText(finals,interim)};
- r.onerror=ev=>{if(ev.error==='not-allowed'||ev.error==='service-not-allowed'||ev.error==='audio-capture'){stopped=true;onEnd(ev.error)}};
- r.onend=()=>{if(!stopped&&continuous){try{r.start();return}catch(e){}}if(!stopped){stopped=true;onEnd('end')}};
- try{r.start()}catch(e){return null}return {stop(){stopped=true;try{r.stop()}catch(e){}onEnd('stopped')}}}
+/* technical words the phone often gets wrong (fixed list + Chief's own list in Settings) – no AI, plain word swap */
+const VFIX=[
+ [/\b([A-Z])(?:\.? )(?=[A-Z]\b)/g,'$1'],                                   // "V F D" → "VFD", "F. D. U." handled below
+ [/\bf\.?\s*d\.?\s*u\b/gi,'FDU'],[/\bv\.?\s*f\.?\s*d\b/gi,'VFD'],[/\be\.?\s*g\.?\s*c\.?\s*s\b/gi,'EGCS'],[/\bb\.?\s*w\.?\s*t\.?\s*s\b/gi,'BWTS'],
+ [/\bi\.?\s*c\.?\s*u\b/gi,'ICU'],[/\bc\.?\s*o\.?\s*p\.?\s*t\b/gi,'COPT'],[/\bo\.?\s*w\.?\s*s\b/gi,'OWS'],[/\bm\.?\s*g\.?\s*p\.?\s*s\b/gi,'MGPS'],[/\bi\.?\s*c\.?\s*c\.?\s*p\b/gi,'ICCP'],
+ [/\bi g s\b|\bigs\b/gi,'IGS'],[/\bf\.?\s*w\.?\s*g\b/gi,'FWG'],[/\bm\.?\s*s\.?\s*b\b/gi,'MSB'],[/\be\.?\s*s\.?\s*b\b/gi,'ESB'],[/\ba\.?\s*c\.?\s*b\b/gi,'ACB'],[/\bp\.?\s*m\.?\s*s\b/gi,'PMS'],[/\bt\.?\s*m\.? master\b/gi,'TM Master'],
+ [/\bfuel ?safe\b|\bfuelsave\b/gi,'Fuel Save'],[/\bpure fire\b|\bpurify er\b/gi,'purifier'],[/\bbulge (well|pump|line|tank|system)/gi,'bilge $1'],[/\bscavenger (space|port|box|air)/gi,'scavenge $1'],
+ [/\bstern too\b/gi,'stern tube'],[/\bsea chess\b/gi,'sea chest'],[/\bturbo charger\b/gi,'turbocharger'],[/\bcrank case\b/gi,'crankcase'],[/\bover haul\b/gi,'overhaul'],[/\bmega test\b|\bmagger\b/gi,'megger'],
+ [/\b(\d{3})\s*(?:point|dot|\.)\s*(\d)\s*(\d)\b/gi,'$1.$2$3'],[/\b(\d{3})\s*(?:point|dot)\s*(\d{1,2})\b/gi,'$1.$2'],   // "600 point 40" → 600.40
+ [/\bFDU\s*[-.]?\s*(\d{1,4})\b/g,(m,n)=>'FDU-'+String(+n).padStart(4,'0')]];
+function voiceWords(){const L=lay();return (L.voice||[]).map(([h,c])=>{try{return [new RegExp('\\b'+h.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/\s+/g,'\\s+')+'\\b','gi'),c]}catch(e){return null}}).filter(Boolean)}
+function fixVoice(t){if(!t)return t;let x=String(t);for(const [re,to] of VFIX.concat(voiceWords()))x=x.replace(re,to);return x}
+/* listen until the user taps stop; words heard just before a pause are kept (not lost when the phone restarts listening) */
+function startDictation(onText,onEnd,continuous){if(!SR)return null;let r=null,stopped=false,done=false,finals='',interim='';
+ const commit=()=>{if(interim.trim()){finals+=interim.trim()+' ';interim=''}};
+ const emit=()=>onText(fixVoice(finals),fixVoice(interim));
+ const finish=why=>{if(done)return;done=true;commit();onText(fixVoice(finals),'');onEnd(why)};
+ const mk=()=>{r=new SR();r.lang='en-IN';r.interimResults=true;r.continuous=!!continuous;r.maxAlternatives=1;
+  r.onresult=ev=>{let it='';for(let i=ev.resultIndex;i<ev.results.length;i++){const t=ev.results[i][0].transcript;if(ev.results[i].isFinal)finals+=t.trim()+' ';else it+=t}interim=it;emit()};
+  r.onerror=ev=>{if(ev.error==='not-allowed'||ev.error==='service-not-allowed'||ev.error==='audio-capture'){stopped=true;finish(ev.error)}};
+  r.onend=()=>{if(done)return;commit();emit();if(!stopped&&continuous){try{mk();r.start();return}catch(e){}}finish(stopped?'stopped':'end')}};
+ mk();try{r.start()}catch(e){return null}
+ return {stop(){if(stopped)return;stopped=true;try{r.stop()}catch(e){}setTimeout(()=>finish('stopped'),1500)}}}
 function pickMime(){const c=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/aac','audio/ogg'];for(const m of c)if(window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))return m;return ''}
 function recOn(st,keep){const mime=pickMime();const mr=new MediaRecorder(st,mime?{mimeType:mime}:undefined);const chunks=[];
  mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};mr.start(1000);
@@ -730,7 +748,7 @@ function openOrder(no){const o=O[no];if(!o)return;PIT='';const s=orderStatus(o);
  $('#orc').onclick=()=>{closeSheet();resetUpd();UPD.kind='spares';UPD.order=o.no;UPD.dept=/-(D|DO|B)(-\d)?$/.test(o.no)?'Deck':'Engine';UPD.perf='Ship Staff';UPD.text='Received onboard: '+o.no+' '+o.name;
   const lj=o.jobs[0];if(lj&&J[lj.id]){UPD.job=lj.id;UPD.jobTitle=J[lj.id].title}UPD.step=3;navPush();S.view='update';render()}}
 /* ---------- P.O / Invoice tabs (files in Drive › PO and › INVOICES + files added in the app) ---------- */
-let PI=null,PIT='';const PIMAX=5*1024*1024;
+let PI=null,PIT='';const PIMAX=DOCMAX;
 const pkey=s=>{const m=/FDU-(\d{4})-\d{4}-[A-Z]+(-\d)?/i.exec(String(s||''));return m?m[1]+(m[2]||''):''};
 function okey(k){if(!O.__pk){const m={};Object.keys(O).forEach(n=>{if(n!=='__pk')m[pkey(n)]=1});Object.defineProperty(O,'__pk',{value:m,enumerable:false,configurable:true})}return O.__pk[k]||!O.__pk[k.slice(0,4)]?k:k.slice(0,4)}
 async function piLoad(){if(!PI){try{PI=await DB.get('kv','poinv')}catch(e){}PI=PI||{files:[],time:0}}return PI}
@@ -773,8 +791,8 @@ async function piBind(o,noFetch){await piLoad();if(!$('#pitabs'))return;
 }
 async function piAdd(o,k,inp){const list=[...inp.files];inp.value='';if(!list.length)return;
  const d=new Date(),st=d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'_'+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds());const files=[];
- for(const f of list){const isImg=/^image\//.test(f.type)&&!/heic|heif/i.test(f.type);let b=isImg?await compress(f):f;if(isImg&&b.size>PIMAX)b=await fit5(b);
-  if(!b||b.size>PIMAX){toast(`${f.name} is ${fmtMB(f.size)} – maximum is 5 MB`,5000);continue}const ext=isImg?'jpg':((String(f.name||'').match(/\.([A-Za-z0-9]{1,5})$/)||[,'pdf'])[1].toLowerCase());
+ for(const f of list){const isImg=/^image\//.test(f.type)&&!/heic|heif/i.test(f.type);let b=isImg?await compress(f):f;if(isImg&&b.size>MAX5)b=await fit5(b);
+  if(!b){toast(`${f.name} – photo could not be made under 5 MB, skipped`,5000);continue}if(b.size>PIMAX){toast(`${f.name} is ${fmtMB(f.size)} – maximum is 20 MB`,5000);continue}const ext=isImg?'jpg':((String(f.name||'').match(/\.([A-Za-z0-9]{1,5})$/)||[,'pdf'])[1].toLowerCase());
   const fid='p'+uid();await DB.put('blobs',b,fid);files.push({fid,name:`${o.no}_added_${st}${files.length?'_'+(files.length+1):''}.${ext}`,mime:isImg?'image/jpeg':(f.type||piMime('.'+ext)),size:b.size})}
  if(!files.length)return;
  const e={id:'p'+uid(),kind:'podoc',order:o.no,dkind:k,dept:'',perf:'',job:'',status:'',text:(k==='P'?'P.O ':'Invoice ')+o.no,rank:S.user.rank,name:S.user.name,device:S.user.device,date:today(),time:nowTime(),ts:new Date().toISOString(),files,test:!!S.testMode,deleted:false,pending:true,updated:Date.now()};
@@ -974,6 +992,8 @@ function renderSettings(){const all=S.entries.length;
  ${isChief()?`<div class="card"><b>🧪 Test mode</b><div class="s mut">${S.testMode?'ON – every new entry is marked TEST on all phones.':'OFF – entries are live drydock records.'}</div><div style="display:flex;gap:8px;margin-top:8px"><button id="tmon" ${S.testMode?'disabled':''}>Turn ON</button><button class="ghost" id="tmoff" ${S.testMode?'':'disabled'}>Turn OFF</button></div>
  <button class="danger" id="purge" style="width:100%;margin-top:10px">🗑 Delete ALL test entries and their photos</button><div class="xs mut" style="margin-top:4px">Removes them from Google Sheet, Drive and every phone, and switches Test mode OFF. Cannot be undone.</div></div>`:''}
  ${isChief()?`<div class="card"><b>Daily email time (ship time)</b><div style="display:flex;gap:8px;margin-top:8px"><select id="rh">${[...Array(24).keys()].map(h=>`<option value="${h}" ${h===S.reportHour?'selected':''}>${pad(h)}:00</option>`).join('')}</select><button id="rhs">Save</button></div></div>`:''}
+ ${isChief()?`<div class="card"><b>🎤 Voice words</b><div class="s mut">Words the phone types wrong when you talk. One per line: <b>heard = correct</b> (e.g. <i>sweater = strainer</i>). Fixed for all phones after Save. Common ones (VFD, EGCS, FDU, purifier, job numbers like 600.40) are already corrected.</div>
+ <textarea id="vwl" rows="5" style="margin-top:8px" placeholder="sweater = strainer">${esc((lay().voice||[]).map(v=>v[0]+' = '+v[1]).join('\n'))}</textarea><button id="vws" style="width:100%;margin-top:8px">💾 Save voice words for all phones</button></div>`:''}
  ${isChief()?'<div class="card"><b>✏️ Home screen layout</b><div class="s mut">Ship photo, tile order and size, text size, credit line, app icon. Saved for all phones.</div><button id="edl2" style="width:100%;margin-top:8px">Edit home screen</button></div>':''}
  ${isChief()||role()==='master'||isStation()?`<div class="card"><b>📋 Office report – time sheet</b><div class="s mut">Correct EOSP / Moored / Dock-in / Dock-out / Unmoored / COSP (local time). Needs internet.</div><button class="ghost" id="otsb" style="width:100%;margin-top:8px">Correct time sheet</button></div>`:''}
  <div class="card"><b>📲 Install / share the app</b><div class="s mut">${ENV.standalone?'This phone uses the installed app.':'Not installed on this phone yet.'}</div><div style="display:flex;gap:8px;margin-top:8px"><button id="ihelp" style="flex:1">Install help</button><button class="ghost" id="ishare" style="flex:1">Share app link</button></div></div>
@@ -986,7 +1006,7 @@ function renderSettings(){const all=S.entries.length;
    b.disabled=true;b.textContent='Deleting…';try{await sendReceive(false);const r=await api('purgeTest',{},300000);if(PI){PI.time=0;DB.put('kv',PI,'poinv').catch(()=>{})}for(const e of S.entries.filter(x=>x.test||r.ids.includes(x.id))){for(const f of (e.files||[]))await DB.del('blobs',f.fid);await DB.del('entries',e.id)}
     S.entries=await DB.all('entries');rebuildEntryIdx();S.testMode=false;await DB.put('kv',false,'testMode');toast(`✅ Deleted ${r.deleted} test entries and ${r.files} files. App is now LIVE.`,5000,true);renderSettings()}catch(e){toast(e.message);b.disabled=false}}}
  $('#app').querySelectorAll('[data-th]').forEach(b=>b.onclick=async()=>{const v=b.dataset.th;if(v)document.documentElement.setAttribute('data-theme',v);else document.documentElement.removeAttribute('data-theme');await DB.put('kv',v,'theme')});
- $('#rr').onclick=()=>{NAV.stack=[];S.view='home';fetchRecords()};$('#pidl').onclick=e=>{const b=e.currentTarget;if(b.dataset.busy)return;b.dataset.busy=1;piDownloadAll(b).finally(()=>delete b.dataset.busy)};if($('#edl2'))$('#edl2').onclick=startEdit;$('#ihelp').onclick=doInstall;if($('#otsb'))$('#otsb').onclick=openTsEdit;$('#ishare').onclick=async()=>{const u=location.href.split('#')[0].split('?')[0];const t='Front Duke DD 2026 crew app. Open in Chrome (Android) or Safari (iPhone), then tap 📲 Install: '+u;try{if(navigator.share){await navigator.share({title:'Duke DD app',text:t,url:u});return}}catch(e){return}try{await navigator.clipboard.writeText(t);toast('Link copied – paste it in WhatsApp')}catch(e){toast(u,8000)}};
+ $('#rr').onclick=()=>{NAV.stack=[];S.view='home';fetchRecords()};if($('#vws'))$('#vws').onclick=saveVoice;$('#pidl').onclick=e=>{const b=e.currentTarget;if(b.dataset.busy)return;b.dataset.busy=1;piDownloadAll(b).finally(()=>delete b.dataset.busy)};if($('#edl2'))$('#edl2').onclick=startEdit;$('#ihelp').onclick=doInstall;if($('#otsb'))$('#otsb').onclick=openTsEdit;$('#ishare').onclick=async()=>{const u=location.href.split('#')[0].split('?')[0];const t='Front Duke DD 2026 crew app. Open in Chrome (Android) or Safari (iPhone), then tap 📲 Install: '+u;try{if(navigator.share){await navigator.share({title:'Duke DD app',text:t,url:u});return}}catch(e){return}try{await navigator.clipboard.writeText(t);toast('Link copied – paste it in WhatsApp')}catch(e){toast(u,8000)}};
  $('#bk2').onclick=()=>downloadBlob(new Blob([JSON.stringify({exported:new Date().toISOString(),user:{rank:S.user.rank,name:S.user.name},entries:S.entries},null,1)],{type:'application/json'}),'FrontDuke_DD2026_backup_'+today()+'.json');
  $('#lo').onclick=async()=>{if(pending()){toast('Send / Receive first – '+pending()+' update(s) not sent',4000);return}if(!$('#lo').dataset.c){$('#lo').dataset.c=1;$('#lo').textContent='Tap again to log out';return}await DB.del('kv','user');S.user=null;NAV.stack=[];ED=null;render()}}
 /* ================= home-screen layout (Chief edits, all phones get it) ================= */
@@ -1001,13 +1021,14 @@ function lay(){const L=Object.assign({},LDEF,S.layout||{});const known=Object.ke
  L.order=(L.order||[]).filter(k=>known.includes(k));known.forEach(k=>{if(!L.order.includes(k))L.order.push(k)});
  L.hidden=(L.hidden||[]).filter(k=>k!=='settings');L.px=Number.isFinite(+L.px)?clamp(+L.px,0,100):50;L.py=Number.isFinite(+L.py)?clamp(+L.py,0,100):50;L.zoom=clamp(+L.zoom||1,1,4);L.photoH=clamp(+L.photoH||230,150,420);
  if(!['s','m','l'].includes(L.tileSize))L.tileSize='m';if(!['left','center','right'].includes(L.creditAlign))L.creditAlign='right';const nm0=L.names&&typeof L.names==='object'?L.names:{};L.names={};Object.keys(nm0).forEach(k=>{if((TILEDEF[k]||BIGDEF[k]||k in TXTDEF)&&typeof nm0[k]==='string'){const v=nm0[k].trim().slice(0,NMAX[k]||30);if(v||k in TXTDEF)L.names[k]=v}});
+ L.voice=Array.isArray(L.voice)?L.voice.filter(v=>Array.isArray(v)&&typeof v[0]==='string'&&typeof v[1]==='string'&&v[0].trim()&&v[1].trim()).slice(0,200).map(v=>[v[0].trim().slice(0,40),v[1].trim().slice(0,40)]):[];
  if(typeof L.photo!=='string'||!(/^data:image\//.test(L.photo)||BUILTIN.some(b=>b[0]===L.photo)))L.photo='duke.jpg';return L}
 const tName=(L,k)=>k in TXTDEF?(L.names&&k in L.names?L.names[k]:TXTDEF[k]):(L.names&&L.names[k])||(TILEDEF[k]?TILEDEF[k][1]:BIGDEF[k]);
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 function applyScale(L){document.documentElement.style.setProperty('--z',String(clamp(+L.textScale||100,80,140)/100))}
 function imgStyle(L){return `object-position:${L.px}% ${L.py}%;transform:scale(${L.zoom});transform-origin:${L.px}% ${L.py}%`}
 function heroHTML(L,edit){return `<div class="hero${edit?' editing':''}" id="hero" style="min-height:0;height:${L.photoH}px"><img id="heroimg" src="${esc(L.photo||'duke.jpg')}" alt="MT Front Duke" style="${imgStyle(L)}" onload="this.parentNode.classList.add('hasimg')" onerror="this.remove()"><svg class="ship" viewBox="0 0 400 90" aria-hidden="true"><path fill="#fff" d="M8 52h300l18-14h40l10 14h16l-22 30H40z"/><rect x="300" y="18" width="34" height="22" fill="#fff"/><rect x="314" y="6" width="8" height="12" fill="#fff"/></svg><div class="shade"></div>
- <div class="txt">${tName(L,'heroT')?`<h1>${esc(tName(L,'heroT'))}</h1>`:''}${tName(L,'heroS')?`<p>${esc(tName(L,'heroS'))}</p>`:''}</div>${edit?'<div class="edhint">☝ Drag to move · pinch or slider to zoom</div>':''}</div>`}
+ ${edit?'<button type="button" class="txt edtxt" id="htx" title="Edit text on photo">':'<div class="txt">'}${tName(L,'heroT')?`<h1>${esc(tName(L,'heroT'))}</h1>`:''}${tName(L,'heroS')?`<p>${esc(tName(L,'heroS'))}</p>`:''}${edit?`${!tName(L,'heroT')&&!tName(L,'heroS')?'<p>(no text)</p>':''}<span class="edpen">✏️ Tap to edit text</span></button>`:'</div>'}${edit?'<div class="edhint">☝ Drag to move · pinch or slider to zoom</div>':''}</div>`}
 function bigHTML(L,edit){const at=edit?' data-ren="ask"':' data-go="ask"',ut=edit?' data-ren="upd"':' data-go="update"',pen=edit?'<span class="ren">✏️</span>':'';
  const a=`<button class="bigbtn ask"${at}><span class="ic">💬</span><span>${esc(tName(L,'ask'))}<small>${esc(tName(L,'askSub'))}</small></span>${pen}</button>`,u=`<button class="bigbtn upd"${ut}><span class="ic">➕</span><span>${esc(tName(L,'upd'))}<small>${esc(tName(L,'updSub'))}</small></span>${pen}</button>`;
  return `<div class="big2">${L.swapBig?u+a:a+u}</div>`}
@@ -1074,7 +1095,7 @@ function renderEditHome(){const L=ED.L;applyScale(L);
  $('#swp').onclick=()=>{L.swapBig=!L.swapBig;mark();renderEditHome()};
  tileDrag($('#tiles'),ids=>{L.order=ids;mark()},k=>openRename(k));
  $('#app').querySelectorAll('[data-ren]').forEach(b=>b.onclick=()=>openRename(b.dataset.ren));
- $('#ptx').onclick=()=>openTxt(['heroT','heroS'],'Text on the photo',['Big name','Small line']);$('#ctx').onclick=()=>openTxt(['cred1','cred2'],'Credit line',['Line 1','Line 2']);
+ $('#ptx').onclick=()=>openTxt(['heroT','heroS'],'Text on the photo',['Big name','Small line']);$('#htx').onclick=e=>{e.stopPropagation();openTxt(['heroT','heroS'],'Text on the photo',['Big name','Small line'])};{const cr=$('#ctx').parentNode.querySelector('.credit');if(cr){cr.classList.add('edcred');cr.title='Tap to edit';cr.onclick=()=>openTxt(['cred1','cred2'],'Credit line',['Line 1','Line 2'])}}$('#ctx').onclick=()=>openTxt(['cred1','cred2'],'Credit line',['Line 1','Line 2']);
  $('#app').querySelectorAll('[data-eye]').forEach(s=>s.onclick=e=>{e.stopPropagation();const k=s.dataset.eye;L.hidden=L.hidden.includes(k)?L.hidden.filter(x=>x!==k):L.hidden.concat(k);mark();renderEditHome()});
  $('#app').querySelectorAll('[data-tsz]').forEach(b=>b.onclick=()=>{L.tileSize=b.dataset.tsz;mark();renderEditHome()});
  $('#app').querySelectorAll('[data-tcol]').forEach(b=>b.onclick=()=>{L.cols=+b.dataset.tcol;mark();renderEditHome()});
@@ -1102,6 +1123,10 @@ function openTxt(keys,title,labs){if(!ED)return;const L=ED.L;L.names=L.names||{}
  $('#txo').onclick=()=>{keys.forEach(k=>{const v=$('#tx_'+k).value.trim().slice(0,NMAX[k]);if(v===TXTDEF[k])delete L.names[k];else L.names[k]=v});ED.dirty=true;closeSheet();renderEditHome()}}
 function cancelEdit(){if(ED&&ED.dirty&&!cancelEdit.c){cancelEdit.c=1;toast('Changes not saved – tap Cancel (or Back) again to throw them away',3500);setTimeout(()=>cancelEdit.c=0,3500);return}
  cancelEdit.c=0;ED=null;applyScale(lay());render()}
+async function saveVoice(){const b=$('#vws');const bad=[];const list=$('#vwl').value.split('\n').map(x=>x.trim()).filter(Boolean).map(x=>{const m=x.split('=');if(m.length!==2||!m[0].trim()||!m[1].trim()){bad.push(x);return null}return [m[0].trim().slice(0,40),m[1].trim().slice(0,40)]}).filter(Boolean);
+ if(bad.length){toast('Use "heard = correct" on each line. Check: '+bad[0],5000);return}if(!navigator.onLine){toast('Needs internet to save for all phones',4000);return}
+ b.disabled=true;b.textContent='Saving…';try{const L=Object.assign({},lay(),{voice:list});const r=await api('layout',{layout:L},120000);S.layout=L;await DB.put('kv',L,'layout');await DB.put('kv',r.layoutStamp,'layoutStamp');toast(`✅ ${list.length} voice word(s) saved for all phones`,4000,true)}
+ catch(e){toast('Not saved: '+e.message,4500)}b.disabled=false;b.textContent='💾 Save voice words for all phones'}
 async function saveLayout(){const b=$('#eds');if(!navigator.onLine){toast('Needs internet to save the layout for all phones. Your edits stay here – try again when online.',4500);return}
  b.disabled=true;b.textContent='Saving…';
  try{const L=ED.L;const r=await api('layout',{layout:L},120000);S.layout=L;await DB.put('kv',L,'layout');await DB.put('kv',r.layoutStamp,'layoutStamp');ED=null;applyScale(lay());render();
@@ -1160,7 +1185,7 @@ function renderChat(){
  const ta=$('#cin');const grow=()=>{ta.style.height='auto';ta.style.height=Math.min(120,ta.scrollHeight)+'px'};grow();
  ta.oninput=()=>{CH.draft=ta.value;grow();menList()};ta.onclick=menList;
  $('#csend').onclick=chatSend;
- $('#cpl').onclick=()=>{sheet(`<div class="h2">Add to message</div><div class="choice"><button id="ca1"><b>📷</b><span>Take photo</span></button><button id="ca2"><b>🎥</b><span>Record video<small>up to 30 seconds</small></span></button><button id="ca3"><b>🖼️</b><span>Gallery<small>photos or videos</small></span></button><button id="ca4"><b>📄</b><span>Document<small>PDF or Word · max 5 MB</small></span></button></div>`);
+ $('#cpl').onclick=()=>{sheet(`<div class="h2">Add to message</div><div class="choice"><button id="ca1"><b>📷</b><span>Take photo</span></button><button id="ca2"><b>🎥</b><span>Record video<small>up to 30 seconds</small></span></button><button id="ca3"><b>🖼️</b><span>Gallery<small>photos or videos</small></span></button><button id="ca4"><b>📄</b><span>Document<small>PDF or Word · max 20 MB</small></span></button></div>`);
   $('#ca1').onclick=()=>{closeSheet();pickChat($('#fCam'))};$('#ca2').onclick=()=>{closeSheet();pickChat($('#fVid'))};$('#ca3').onclick=()=>{closeSheet();pickChat($('#fCg'))};$('#ca4').onclick=()=>{closeSheet();pickChat($('#fCdoc'))}};
  let rec=null;$('#cmic').onclick=()=>{if(rec){rec.stop();return}const base=ta.value?ta.value.replace(/\s+$/,'')+' ':'';
   rec=startDictation((f,i)=>{ta.value=base+f+i;CH.draft=ta.value;grow()},why=>{rec=null;$('#cmic').classList.remove('rec');ta.value=ta.value.trim();CH.draft=ta.value;if(why==='not-allowed'||why==='service-not-allowed')toast('Microphone not allowed – use the mic on your keyboard')});
@@ -1186,7 +1211,7 @@ function menList(){const ta=$('#cin'),box=$('#cmen');const pre=ta.value.slice(0,
 function pickChat(inp){inp.value='';inp.onchange=async()=>{const files=[...inp.files];for(const f of files){
   if(/^video\//.test(f.type)){if(f.size>20*1024*1024){toast('Video is over 20 MB – please send a shorter video (max 30 s)',4500);continue}
    const dur=await videoSecs(f);if(dur>31){toast('Video is '+Math.round(dur)+' s – maximum is 30 seconds',4500);continue}}
-  else if(DOCRE.test(f.name||'')){if(f.size>MAX5){toast(`${f.name} is ${fmtMB(f.size)} – maximum is 5 MB`,5000);continue}
+  else if(DOCRE.test(f.name||'')){if(f.size>DOCMAX){toast(`${f.name} is ${fmtMB(f.size)} – maximum is 20 MB`,5000);continue}
    const fid='c'+uid();await DB.put('blobs',f,fid);CH.att.push({fid,name:f.name,mime:docMime(f.name),size:f.size});continue}
   else if(!/^image\//.test(f.type)){toast('Only photos, videos, PDF and Word files can be sent in chat');continue}
   await addFiles([f],CH.att)}showAtt()};inp.click()}
@@ -1298,7 +1323,7 @@ function readOth(){const L=[];document.querySelectorAll('#oth .othr').forEach(r=
 function bindOth(){const b=()=>{$('#oth').innerHTML=othHTML();bindOth()};$('#oadd').onclick=()=>{readOth();OF.site.other.push({d:'',n:''});b()};document.querySelectorAll('[data-orm]').forEach(x=>x.onclick=()=>{readOth();OF.site.other.splice(+x.dataset.orm,1);b()})}
 /* ================= service reports (documents under DD jobs) ================= */
 let SRP={q:'',add:false,job:null,title:'',files:[],sel:{},from:'',to:'',show:40};
-const SRMAX=5*1024*1024;
+const SRMAX=DOCMAX;
 const srs=()=>S.entries.filter(e=>e.kind==='sreport'&&!e.deleted).sort((a,b)=>String(b.ts).localeCompare(String(a.ts)));
 const srOf=id=>srs().filter(e=>(e.job||'GEN')===id);
 const srJobName=id=>id==='GEN'?'General – no DD job':(J[id]?J[id].title:id);
@@ -1359,8 +1384,8 @@ function renderSrAdd(){const id=SRP.job;if(!id){go('sreports');return}
  <input type="file" id="srIc" accept="image/*" capture="environment" class="hidden"><input type="file" id="srIf" multiple class="hidden">`,
  {back:()=>{go('sreports')},foot:`<div class="foot"><button class="ghost" id="srx" style="flex:1">Cancel</button><button id="srsv" style="flex:2">✔ Save report</button></div>`});
  $('#srti').oninput=e=>{SRP.title=e.target.value};
- const add=async inp=>{for(const f0 of [...inp.files]){let f=f0;if(isPhoto(f0)&&f0.size>SRMAX){f=await fit5(f0);if(!f){toast(`${f0.name} – photo could not be made under 5 MB, skipped`,5000);continue}toast('Photo made smaller to fit 5 MB',2500)}
-   else if(f.size>SRMAX){toast(`${f.name} is ${fmtMB(f.size)} – maximum is 5 MB per file`,5000);continue}
+ const add=async inp=>{for(const f0 of [...inp.files]){let f=f0;if(isPhoto(f0)&&f0.size>MAX5){f=await fit5(f0);if(!f){toast(`${f0.name} – photo could not be made under 5 MB, skipped`,5000);continue}toast('Photo made smaller to fit 5 MB',2500)}
+   else if(f.size>SRMAX){toast(`${f.name} is ${fmtMB(f.size)} – maximum is 20 MB per file`,5000);continue}
    const fid='s'+uid();await DB.put('blobs',f,fid);let name=f0.name||('photo_'+nowTime().replace(':','')+'.jpg');if(f!==f0)name=name.replace(/\.[A-Za-z0-9]{1,5}$/,'')+'.jpg';if(!/\.[A-Za-z0-9]{1,5}$/.test(name))name+=/^image\//.test(f.type)?'.jpg':'';
    SRP.files.push({fid,name,mime:f.type||'application/octet-stream',size:f.size})}inp.value='';renderSrAdd()};
  $('#srcam').onclick=()=>{const i=$('#srIc');i.onchange=()=>add(i);i.click()};$('#srfile').onclick=()=>{const i=$('#srIf');i.onchange=()=>add(i);i.click()};
