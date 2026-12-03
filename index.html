@@ -107,6 +107,18 @@ a.btn{display:block;text-align:center;text-decoration:none;border-radius:12px;pa
 .bigbtn{border-radius:20px;padding:20px 14px;min-height:118px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;text-align:left;font-size:18px;box-shadow:0 6px 18px rgba(11,41,66,.18)}
 .bigbtn .ic{font-size:30px}.bigbtn small{display:block;font-weight:400;font-size:12.5px;opacity:.85}
 .bigbtn.ask{background:linear-gradient(150deg,#123a5c,#1f7ab8)}.bigbtn.upd{background:linear-gradient(150deg,#b44c12,#e07a2c)}
+.bigbtn.jp{grid-column:1/-1;min-height:0;flex-direction:row;align-items:center;justify-content:flex-start;gap:14px;padding:13px 16px;background:linear-gradient(150deg,#1f6e43,#2f9d63)}
+.bigbtn.jp .ic{font-size:28px}
+.foot2{display:flex;gap:10px;margin-top:14px;position:sticky;bottom:-1px;background:var(--card);padding:10px 0 4px}.foot2 button{flex:1}
+.jpg{border-top:1px solid var(--line);padding:10px 0}.jpg:first-of-type{border-top:0}
+.jpgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
+.jpt{position:relative;display:block;border:2px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer;background:var(--chip)}
+.jpt.on{border-color:var(--sea)}.jpt.off{opacity:.45;cursor:default}
+.jpt .m{display:flex;align-items:center;justify-content:center;aspect-ratio:4/3;font-size:11px}.jpt .m img{width:100%;height:100%;object-fit:cover;display:block}
+.jck{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.92);border:2px solid var(--sea);color:#fff;font-weight:700;text-align:center;line-height:18px;font-size:13px}
+.jpt.on .jck{background:var(--sea)}
+.jcap{display:block;font-size:10.5px;padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.capi .ci .m{display:block;width:100%;height:100%}.capi .ci .m img{width:100%;height:100%;object-fit:cover}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .tile{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:14px 6px;font-size:13px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:4px}
 .tile b{font-size:24px}
@@ -162,6 +174,7 @@ table.t{border-collapse:collapse;width:100%;font-size:13px}table.t td,table.t th
 <div class="viewer" id="viewer"><img id="vimg" alt=""><button class="ghost sm" id="vclose">✕ Close</button></div>
 <div class="toast" id="toast"></div><div class="mpop" id="mpop"></div>
 <input type="file" id="fCam" accept="image/*" capture="environment" class="hidden">
+<input type="file" id="fJpG" accept="image/*" multiple class="hidden">
 <input type="file" id="fGal" accept="image/*,video/*,application/pdf,.pdf,.doc,.docx,.xls,.xlsx" multiple class="hidden">
 <script>
 /* ================= easy install ================= */
@@ -212,10 +225,11 @@ async function instDiag(){const el=$('#instDiag');if(!el)return;const row=(ok,t,
  $('#dcopy').onclick=()=>{const t=rep+'\n'+el.innerText.replace('Copy this check for Chief','');try{navigator.clipboard.writeText(t);toast('Copied – paste it in WhatsApp to the Chief')}catch(e){toast('Copy not allowed on this phone')}}}
 "use strict";
 /* ================= constants ================= */
-const VERSION='2.7.1';
+const VERSION='2.8.0';
 const CFG=Object.assign({SERVER_URL:'',VESSEL:'MT Front Duke'},window.APP_CONFIG||{});
 const RANKS=[['Master','Deck'],['Chief Officer','Deck'],['Second Officer','Deck'],['Third Officer','Deck'],['Deck Cadet','Deck'],['Chief Engineer','Engine'],['Second Engineer','Engine'],['Third Engineer','Engine'],['Fourth Engineer','Engine'],['Electrical Engineer','Engine'],['ECR','Engine'],['CCR','Deck'],['Superintendent','Office'],['Yard visitor','Office']];
 const REPORT_RANKS=['Chief Engineer','Master','Chief Officer','Second Engineer','Electrical Engineer','Vessel Manager','ECR','CCR'];
+const urank=()=>S.user?(S.user.title||S.user.rank):'';
 const STATION=['ECR','CCR'];const isStation=()=>!!S.user&&STATION.includes(S.user.rank);
 const EXTRACT_RANKS=['Chief Engineer','Master','Chief Officer','Second Engineer','Electrical Engineer','Vessel Manager','ECR','CCR'];
 const JST={ns:['Not started',''],ip:['In progress','warn'],co:['Completed','ok'],ca:['Cancelled','bad']};
@@ -295,7 +309,7 @@ function search(q,kind,limit){const cs=parseQ(q);if(!cs.length||!IDX)return[];le
 /* ================= server ================= */
 async function api(a,body,timeoutMs){if(!CFG.SERVER_URL)throw new Error('Server link not set in config.js');
  const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),timeoutMs||120000);
- try{const r=await fetch(CFG.SERVER_URL,{method:'POST',body:JSON.stringify(Object.assign({a,pin:S.user?S.user.pin:body.pin,rank:S.user?S.user.rank:body.rank,name:S.user?S.user.name:body.name},body)),signal:ctl.signal,redirect:'follow'});
+ try{const r=await fetch(CFG.SERVER_URL,{method:'POST',body:JSON.stringify(Object.assign({a,pin:S.user?S.user.pin:body.pin,rank:S.user?S.user.rank:body.rank,title:S.user&&S.user.title||'',name:S.user?S.user.name:body.name},body)),signal:ctl.signal,redirect:'follow'});
   const j=await r.json();if(!j.ok)throw new Error(j.error||'Server error');return j}finally{clearTimeout(t)}}
 function blobToB64(b){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(b)})}
 function b64ToBlob(b64,mime){const bin=atob(b64);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:mime})}
@@ -369,7 +383,8 @@ const GUARD={
  update:{dirty:()=>UPD.step>0&&!!(UPD.files.length||UPD.sec||UPD.job||UPD.order||UPD.stc||UPD.sub||(UPD.text||'').trim()||(($('#tx')||{}).value||'').trim()),discard:()=>{delBlobs(UPD.files);UPD={step:0}}},
  meeting:{dirty:()=>!!MT&&!!(MT.files.length||(MT.text||'').trim()||(($('#mtx')||{}).value||'').trim()),discard:()=>{delBlobs(MT&&MT.files);MT=null}},
  sradd:{dirty:()=>!!((SRP.title||'').trim()||SRP.files.length),discard:()=>{delBlobs(SRP.files);SRP.title='';SRP.files=[]}},
- office:{dirty:()=>!!OF&&OF.step!=='date',discard:()=>{OF=null}}};
+ office:{dirty:()=>!!OF&&OF.step!=='date',discard:()=>{OF=null}},
+ jphoto:{dirty:()=>!!JPS&&JPS.files.length>0,discard:()=>{delBlobs(JPS&&JPS.files);JPS=null}}};
 function navAsk(onNo){let d=$('#navq');if(!d){d=document.createElement('div');d.id='navq';document.body.appendChild(d)}
  d.innerHTML=`<div class="nq"><div class="h2" style="margin-top:0">Would you like to save the changes?</div><div class="s mut">This is not sent yet.<br><b>Yes</b> = stay here, nothing is changed or sent.<br><b>No</b> = go back, nothing is saved.</div><div class="nqb"><button id="nqy">Yes</button><button class="ghost" id="nqn">No</button></div></div>`;
  d.classList.add('show');navSync();
@@ -425,7 +440,7 @@ function isChief(){return role()==='chief'}
 function editAny(){return ['chief','master','vm'].includes(role())}
 function canEdit(e){return editAny()||(e.device===S.user.device&&e.date===today())}
 function canMeeting(){return ['chief','master'].includes(role())}
-function render(){if(!S.user||!D){renderLogin();return}({home:renderHome,ask:renderAsk,update:renderUpdate,meeting:renderMeeting,photos:renderPhotos,timeline:renderTimeline,jobs:renderJobs,spares:renderSpares,reports:renderReports,settings:renderSettings,progress:renderProgress,chat:renderChat,office:renderOffice,sreports:renderSreports,sradd:renderSrAdd})[S.view]();navSync()}
+function render(){if(!S.user||!D){renderLogin();return}({home:renderHome,ask:renderAsk,update:renderUpdate,meeting:renderMeeting,photos:renderPhotos,timeline:renderTimeline,jobs:renderJobs,spares:renderSpares,reports:renderReports,settings:renderSettings,progress:renderProgress,chat:renderChat,office:renderOffice,sreports:renderSreports,sradd:renderSrAdd,jphoto:renderJP})[S.view]();navSync()}
 function shell(title,sub,body,opts){opts=opts||{};const p=pending();document.body.classList.remove('chatview');
  $('#app').innerHTML=`<div class="top">${opts.back?'<button id="bk" aria-label="Back">←</button>':''}<div class="t">${esc(title)}<small>${esc(sub||'')}</small></div><button class="sync" id="sr">${S.syncing?'⟳ Syncing…':'⇅ Send / Receive'}${p?` <span class="badge">${p}</span>`:''}</button></div>
  <main>${S.testMode?'<div class="banner test">🧪 TEST MODE – everything entered now is test data and will be deleted by the Chief Engineer</div>':''}${body}</main>${opts.foot||navBar()}`;
@@ -436,8 +451,9 @@ function navBar(){const n=[['home','🏠','Home'],['timeline','🕒','Timeline']
 function go(v){if(v==='chat'&&noChat())v='home';const outer=!NAV.depth,prev=S.view;NAV.depth++;try{S.view=v;if(v==='update'&&UPD.step===0)resetUpd();render();window.scrollTo(0,0)}finally{NAV.depth--}
  if(outer&&!NAV.popping){if(S.view==='home')NAV.stack=[];else if(prev&&prev!==S.view&&S.user){NAV.stack.push(prev);if(NAV.stack.length>30)NAV.stack.shift()}}}
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){e.preventDefault();go(g.dataset.go)}const j=e.target.closest('[data-job]');if(j){e.preventDefault();openJob(j.dataset.job)}const o=e.target.closest('[data-order]');if(o){e.preventDefault();openOrder(o.dataset.order)}});
-function sheet(html){$('#sheetIn').innerHTML='<div style="text-align:right"><button class="ghost sm" id="shx">✕ Close</button></div>'+html;$('#sheet').classList.add('show');$('#shx').onclick=closeSheet;$('#sheetIn').scrollTop=0;navSync()}
-function closeSheet(){$('#sheet').classList.remove('show');navSync()}
+let SHC=null;
+function sheet(html){SHC=null;$('#sheetIn').innerHTML='<div style="text-align:right"><button class="ghost sm" id="shx">✕ Close</button></div>'+html;$('#sheet').classList.add('show');$('#shx').onclick=closeSheet;$('#sheetIn').scrollTop=0;navSync()}
+function closeSheet(){$('#sheet').classList.remove('show');navSync();if(SHC){const f=SHC;SHC=null;f()}}
 $('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
 /* ---------- login ---------- */
 let LG='o';
@@ -445,22 +461,24 @@ const pinLabel=r=>r==='Chief Engineer'?'Chief Engineer PIN':r==='Master'?'Master
 function renderLogin(){const needData=S.user&&!D;
  $('#app').innerHTML=`<div class="login"><div style="font-size:13px;opacity:.8;letter-spacing:1.5px">MT FRONT DUKE · IMO 9771339</div><h1 style="font-size:30px;margin:6px 0 2px">Dry Dock 2026</h1><div style="opacity:.85">COSCO Zhoushan · crew app</div>
  <div class="card"><div class="h2" style="margin-top:0">${needData?'Finish setup':'One-time login'}</div>
- ${needData?`<p class="s">Logged in as <b>${esc(S.user.rank)} – ${esc(S.user.name)}</b>. The drydock records still need to download once (internet needed).</p><button id="dl" style="width:100%">Download records</button>`:
+ ${needData?`<p class="s">Logged in as <b>${esc(urank())} – ${esc(S.user.name)}</b>. The drydock records still need to download once (internet needed).</p><button id="dl" style="width:100%">Download records</button>`:
  `<div class="login-tabs"><button id="tO" class="${LG==='o'?'on':''}">Ship staff</button><button id="tG" class="${LG==='g'?'on':''}">Guest</button><button id="tV" class="${LG==='v'?'on':''}">Vessel Manager</button></div>
- ${LG==='o'?`<label class="l" for="rk">Rank</label><select id="rk"><option value="">Select your rank…</option>${RANKS.map(r=>`<option>${r[0]}</option>`).join('')}</select>`:LG==='g'?'<div class="s mut" style="margin-top:12px">For Bosun, Pumpman, Fitter, ratings and others. You can add updates and photos and see everything. No rank is shown – entries appear as Guest.</div><input id="rk" type="hidden" value="Guest">':'<div class="s mut" style="margin-top:12px">Vessel Manager: view everything, add and edit updates, make reports and extract photos. Uses the Vessel Manager PIN.</div><input id="rk" type="hidden" value="Vessel Manager">'}
+ ${LG==='o'?`<label class="l" for="rk">Rank</label><select id="rk"><option value="">Select your rank…</option>${RANKS.map(r=>`<option>${r[0]}</option>`).join('')}</select>`:LG==='g'?'<div class="s mut" style="margin-top:12px">For Bosun, Pumpman, Fitter, cadets and others. Many crew can use Guest with the vessel PIN – each with their own name and rank. Entries show your rank and name, e.g. 3/E Kumar.</div><input id="rk" type="hidden" value="Guest"><label class="l" for="gtl">Rank</label><input id="gtl" maxlength="30" autocomplete="organization-title" placeholder="e.g. 3/E, Pumpman, Fitter"><label class="l">Department</label><div class="seg" id="gdp"><button type="button" data-gd="Engine">Engine</button><button type="button" data-gd="Deck">Deck</button></div>':'<div class="s mut" style="margin-top:12px">Vessel Manager: view everything, add and edit updates, make reports and extract photos. Uses the Vessel Manager PIN.</div><input id="rk" type="hidden" value="Vessel Manager">'}
  <label class="l" for="nm">Name</label><input id="nm" autocomplete="name" placeholder="Your full name">
  <label class="l" for="pin" id="pinl">${pinLabel(LG==='v'?'Vessel Manager':'')}</label><input id="pin" type="password" inputmode="numeric" placeholder="PIN">
  <div class="xs mut" style="margin-top:6px">Chief Engineer, Master, Vessel Manager, ECR and CCR use their own PIN. Everyone else uses the vessel PIN.</div>
  <button id="li" style="width:100%;margin-top:18px">Log in</button>`}
  <p class="xs mut" id="lmsg" style="margin:10px 0 0">${CFG.SERVER_URL?'Login is needed once on this phone. After that the app works without internet.':'⚠ Server link not set in config.js – see setup guide.'}</p></div>${instBanner()}</div>`;bindInst($('#app'));
  if(needData){$('#dl').onclick=()=>fetchRecords();return}
- $('#tO').onclick=()=>{LG='o';renderLogin()};$('#tG').onclick=()=>{LG='g';renderLogin()};$('#tV').onclick=()=>{LG='v';renderLogin()};
+ $('#tO').onclick=()=>{LG='o';renderLogin()};if(LG==='g')$('#gdp').querySelectorAll('[data-gd]').forEach(b=>b.onclick=()=>{$('#gdp').querySelectorAll('[data-gd]').forEach(x=>x.classList.toggle('on',x===b))});$('#tG').onclick=()=>{LG='g';renderLogin()};$('#tV').onclick=()=>{LG='v';renderLogin()};
  if(LG==='o')$('#rk').onchange=()=>{const v=$('#rk').value;$('#pinl').textContent=pinLabel(v);const st=['ECR','CCR'].includes(v),nm=$('#nm');if(st){nm.value=v;nm.readOnly=true}else if(nm.readOnly){nm.value='';nm.readOnly=false}};
  $('#li').onclick=async()=>{const rank=$('#rk').value,name=$('#nm').value.trim(),pin=$('#pin').value.trim();
+  const gt=rank==='Guest'?($('#gtl').value||'').trim().replace(/\s+/g,' '):'',gd=rank==='Guest'?(($('#gdp .on')||{}).dataset||{}).gd:'';
+  if(rank==='Guest'&&(gt.length<2||!gd||name.length<2||!pin)){$('#lmsg').textContent='Please type your rank, choose Engine or Deck, type your name and the PIN.';return}
   if(!rank||name.length<2||!pin){$('#lmsg').textContent='Please choose rank, type your name and the PIN.';return}
   $('#li').disabled=true;$('#li').textContent='Checking…';
   try{const r=await api('login',{pin,rank,name},30000);
-   S.user={rank,name,pin,role:r.role,chief:r.role==='chief',dept:rank==='Vessel Manager'?'Office':deptOf(rank),device:'d'+uid()};S.reportHour=r.reportHour;S.testMode=!!r.testMode;
+   S.user={rank,name,pin,role:r.role,chief:r.role==='chief',dept:rank==='Vessel Manager'?'Office':rank==='Guest'?gd:deptOf(rank),device:'d'+uid()};if(rank==='Guest')S.user.title=gt;S.reportHour=r.reportHour;S.testMode=!!r.testMode;
    await DB.put('kv',S.user,'user');await DB.put('kv',S.reportHour,'reportHour');await DB.put('kv',S.testMode,'testMode');
    await fetchRecords()}catch(e){$('#lmsg').textContent='Login failed: '+e.message;$('#li').disabled=false;$('#li').textContent='Log in'}}}
 async function fetchRecords(){const m=$('#lmsg');if(m)m.textContent='Downloading drydock records…';
@@ -468,7 +486,7 @@ async function fetchRecords(){const m=$('#lmsg');if(m)m.textContent='Downloading
 /* ---------- home ---------- */
 function renderHome(){if(ED&&isChief())return renderEditHome();const L=lay();applyScale(L);const t=today();const td=live().filter(e=>e.date===t);const p=pending();
  const last=S.lastSync?new Date(S.lastSync):null;
- shell('Front Duke · DD 2026',`${S.user.rank} · ${S.user.name}`,`
+ shell('Front Duke · DD 2026',`${urank()} · ${S.user.name}`,`
  ${heroHTML(L,false)}
  ${instBanner()}
  ${p?`<div class="banner">⚠ ${p} update(s) waiting to be sent. Tap Send / Receive when you have internet.</div>`:''}
@@ -581,14 +599,14 @@ function renderUpdate(){const u=UPD;if(!u.step)resetUpd();
   $('#ub').onclick=()=>{keep();u.step=prevOf(u,7);renderUpdate()};
   $('#un').onclick=()=>{keep();u.stc=(u.stc||'').trim();const bad=statusProblem(u);if(bad){toast(bad);return}u.step=8;renderUpdate()};return}
  if(u.step===8){const nph=u.files.filter(f=>!f.voice).length;shell(title,stepSub(8),stepsBar(8)+`<div class="h2">Check and send</div>
-  <div class="card"><div class="kv"><div>Date & time</div><div>${today()} ${nowTime()}</div><div>By</div><div>${esc(S.user.rank)} – ${esc(S.user.name)}</div>
+  <div class="card"><div class="kv"><div>Date & time</div><div>${today()} ${nowTime()}</div><div>By</div><div>${esc(urank())} – ${esc(S.user.name)}</div>
   <div>Department</div><div><span class="chip ${u.dept==='Deck'?'deck':'eng'}">${esc(u.dept)}</span></div><div>Section</div><div>${u.ssec?esc('Section '+secLabel(u.ssec)):esc(u.perf||'—')}</div>
   <div>Spec job</div><div>${u.job?`<span class="jid">${u.job}</span> ${esc(u.jobTitle)}`:'General (no spec job)'}</div>${u.order?`<div>Requisition</div><div>${esc(u.order)}</div>`:''}
   <div>Job status</div><div>${u.job?`<span class="chip ${JST[u.jst][1]}">${esc(stText(u))}</span>${u.stc?`<div class="s" style="white-space:pre-wrap"><b>${stLabel(u)}:</b> ${esc(u.stc)}</div>`:''}`:'General – no job status'}</div><div>Update</div><div style="white-space:pre-wrap">${esc(u.text||'(voice note only)')}</div>
   <div>Attachments</div><div>${nph} photo/file(s)${u.files.some(f=>f.voice)?' + voice note':''}${imgsOf(u).map((f,i)=>`<div class="xs">Photo ${i+1}: ${esc(f.cap||'(no name)')}</div>`).join('')}</div></div></div>
   <div class="xs mut">Saved on this phone first, then sent at the next Send / Receive.</div>`,{back:()=>{u.step=prevOf(u,8);renderUpdate()},foot:updFoot(true,'✔ Save & send')});
   $('#ub').onclick=()=>{u.step=prevOf(u,8);renderUpdate()};$('#un').onclick=async()=>{$('#un').disabled=true;
-   const e={id:'e'+uid(),kind:u.kind,dept:u.dept,perf:u.perf,sec:u.kind==='update'?u.sec:'',ssec:u.kind==='update'?u.ssec:'',rank:S.user.rank,name:S.user.name,device:S.user.device,chiefEntry:isChief(),date:today(),time:nowTime(),ts:new Date().toISOString(),
+   const e={id:'e'+uid(),kind:u.kind,dept:u.dept,perf:u.perf,sec:u.kind==='update'?u.sec:'',ssec:u.kind==='update'?u.ssec:'',rank:urank(),name:S.user.name,device:S.user.device,chiefEntry:isChief(),date:today(),time:nowTime(),ts:new Date().toISOString(),
     text:u.text,job:u.job||'',jobTitle:u.jobTitle||'',status:'',jst:u.job?u.jst:'',sub:u.job&&u.jst==='ip'?u.sub:'',stc:u.job?u.stc:'',cdate:u.job&&u.jst==='co'?u.cdate:'',appr:u.job&&u.jst==='ca'?u.appr:'',order:u.order||'',test:!!S.testMode,confirmed:u.kind==='spares'&&isChief(),files:u.files,deleted:false,pending:true,updated:Date.now()};
    try{await saveEntry(e)}catch(err){toast('Could not save on this phone: '+err.message+' – phone storage may be full',6000);$('#un').disabled=false;return}
    resetUpd();UPD.step=0;S.view='timeline';render();toast('📱 Saved on this phone – sending…');sendReceive('save')};return}}
@@ -610,6 +628,107 @@ async function voiceNote(u){if(!navigator.mediaDevices||!window.MediaRecorder){t
  const t0=Date.now();const iv=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);const el=$('#vt');if(el)el.textContent=pad(Math.floor(s/60))+':'+pad(s%60)},500);
  $('#vs').onclick=async()=>{clearInterval(iv);const b=await r.stop();u.files=u.files.filter(f=>!f.voice);const fid=uid();await DB.put('blobs',b,fid);
   u.files.push({fid,name:'voice-note.'+extOf(b.type),mime:b.type||'audio/webm',size:b.size,voice:true});closeSheet();toast('Voice note kept ✔');renderUpdate()}}
+/* ---------- Just Photos ---------- */
+let JPS=null;
+const isJP=e=>!!(e&&e.jp);
+const jpImg=f=>/^image\//.test(f.mime);
+const jpDept=e=>e.rdept||e.dept||'';
+const canLinkJP=e=>isJP(e)&&!e.deleted&&!!S.user&&(e.device===S.user.device||canReport());
+const jpNo=n=>n+' photo'+(n===1?'':'s');
+function renderJP(){if(!JPS)JPS={files:[]};const fs=JPS.files;
+ shell('📷 Just Photos',fs.length?jpNo(fs.length)+' · comments optional':'Take a photo or pick from the gallery',`
+ ${fs.length?'':`<div class="choice"><button id="jpc"><b>📷</b><span>Take photo<small>Opens the camera</small></span></button><button id="jpg"><b>🖼️</b><span>Pick from gallery<small>One or several photos</small></span></button></div>
+ <div class="xs mut" style="margin-top:8px">Saved in the Timeline. Link them to a job later, or when a report is made.</div>`}
+ <div id="jpl">${fs.map((f,i)=>`<div class="capi"><div class="ci" data-jt="${f.fid}"></div><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><label class="l" style="margin:0">Photo ${i+1}</label><span><button class="ghost sm cmic" data-jmic="${f.fid}">🎤 Talk</button> <button class="ghost sm" data-jrm="${f.fid}">✕</button></span></div><textarea data-jcap="${f.fid}" rows="2" placeholder="Comment (optional) – what does the photo show?">${esc(f.cap||'')}</textarea></div></div>`).join('')}</div>
+ ${fs.length?`<div style="display:flex;gap:10px;margin-top:10px"><button id="jpc" style="flex:1">📷 Take another</button><button id="jpg" class="ghost" style="flex:1">🖼️ Gallery</button></div><div class="xs mut" style="margin-top:6px">Comments can be skipped. Only photos with a comment go into a report – they can be added later.</div>`:''}`,
+ {back:()=>go('home'),foot:`<div class="foot"><button class="ghost" id="jpx">Cancel</button><button id="jps" ${fs.length?'':'disabled'}>✔ Save ${fs.length?jpNo(fs.length):''}</button></div>`});
+ (async()=>{for(const f of fs){const b=await DB.get('blobs',f.fid);const el=$('#jpl')&&$('#jpl').querySelector(`[data-jt="${f.fid}"]`);if(b&&el){const im=document.createElement('img');im.src=URL.createObjectURL(b);im.onclick=()=>viewImg(im.src);el.appendChild(im)}}})();
+ const keep=()=>$('#jpl').querySelectorAll('[data-jcap]').forEach(t=>{const f=fs.find(x=>x.fid===t.dataset.jcap);if(f)f.cap=t.value});
+ $('#jpl').querySelectorAll('[data-jcap]').forEach(t=>t.oninput=keep);
+ let crec=null,cbtn=null;const cstop=()=>{if(crec)crec.stop()};
+ $('#jpl').querySelectorAll('[data-jmic]').forEach(btn=>btn.onclick=()=>{const was=cbtn===btn;cstop();if(was)return;
+  const t=$('#jpl').querySelector(`[data-jcap="${btn.dataset.jmic}"]`);const base=t.value.trim()?t.value.trim()+' ':'';
+  crec=startDictation((fin,int)=>{t.value=base+fin+int;keep()},why=>{crec=null;if(cbtn){cbtn.textContent='🎤 Talk';cbtn.classList.remove('rec')}cbtn=null;t.value=t.value.trim();keep();if(why==='not-allowed'||why==='service-not-allowed')toast('Microphone not allowed – use the mic on your keyboard')});
+  if(crec){cbtn=btn;btn.textContent='■ Stop';btn.classList.add('rec')}else{t.focus();toast('Use the mic on your phone keyboard')}});
+ $('#jpl').querySelectorAll('[data-jrm]').forEach(b=>b.onclick=async()=>{cstop();keep();await DB.del('blobs',b.dataset.jrm);JPS.files=fs.filter(f=>f.fid!==b.dataset.jrm);renderJP()});
+ const add=async(inp,msg)=>{cstop();keep();const i=$(inp);i.value='';i.onchange=async()=>{const n=i.files.length;if(!n)return;if(msg)toast('Adding '+jpNo(n)+'…');const tmp=[];await addFiles([...i.files].filter(f=>isPhoto(f)||/^image\//.test(f.type)),tmp);
+  if(tmp.length<n)toast('Only photos can be added here',3500);JPS.files=JPS.files.concat(tmp);renderJP()};i.click()};
+ $('#jpc').onclick=()=>add('#fCam');$('#jpg').onclick=()=>add('#fJpG',true);
+ $('#jpx').onclick=()=>{cstop();if(!fs.length){JPS=null;go('home');return}navAsk(()=>{GUARD.jphoto.discard();go('home')})};
+ $('#jps').onclick=async()=>{cstop();keep();if(!fs.length)return;$('#jps').disabled=true;
+  fs.forEach(f=>{f.cap=(f.cap||'').trim()});
+  const d=S.user.dept==='Deck'||S.user.dept==='Engine'?S.user.dept:'';
+  const e={id:'p'+uid(),kind:'update',jp:true,dept:d,perf:'',sec:'',ssec:'',rank:urank(),name:S.user.name,device:S.user.device,chiefEntry:isChief(),date:today(),time:nowTime(),ts:new Date().toISOString(),
+   text:'',job:'',jobTitle:'',status:'',jst:'',rep:'',rdept:'',test:!!S.testMode,confirmed:false,files:fs,deleted:false,pending:true,updated:Date.now()};
+  try{await saveEntry(e)}catch(err){toast('Could not save on this phone: '+err.message+' – phone storage may be full',6000);$('#jps').disabled=false;return}
+  JPS=null;S.view='timeline';render();toast('📱 '+jpNo(fs.length)+' saved – sending…');sendReceive('save')}}
+/* link Just Photos to a job – works inside the pop-up, used from the Timeline and before reports */
+function jpLinker(list,onDone,onCancel){const L=list.map(e=>e.id);const sel=new Set();let P=null;const sheet_=html=>{sheet(html);SHC=onCancel||null};
+ const ents=()=>L.map(id=>S.entries.find(x=>x.id===id)).filter(e=>e&&!e.deleted);
+ const pickable=(e,f)=>jpImg(f)&&(!!f.driveId||e.device===S.user.device);
+ const key=(e,f)=>e.id+'|'+f.fid;
+ const list_=()=>{const E=ents();const all=[];E.forEach(e=>(e.files||[]).forEach(f=>{if(pickable(e,f))all.push(key(e,f))}));
+  sheet_(`<div class="h2">🔗 Link Just Photos to a job</div><div class="s mut">Tick the photos, then choose the job. A set of photos can go to one job.</div>
+  ${E.map(e=>`<div class="jpg"><div class="xs"><b>${esc(e.rank)} ${esc(e.name)}</b> · ${esc(longD(e.date))} ${esc(e.time)} ${e.ssec?`<span class="chip sec">${esc(secLabel(e.ssec))}</span>`:'<span class="chip warn">not linked</span>'}${e.job?` <span class="chip">${esc(e.job)}</span>`:''} <button class="ghost sm" data-jall="${e.id}">Tick all</button></div>
+   <div class="jpgrid">${(e.files||[]).filter(jpImg).map(f=>{const k=key(e,f),ok=pickable(e,f);return `<label class="jpt${sel.has(k)?' on':''}${ok?'':' off'}" data-jk="${esc(k)}"><span class="m" data-e="${e.id}" data-fid="${f.fid}">…</span><span class="jck">${sel.has(k)?'✔':''}</span><span class="jcap">${esc(f.cap||(ok?'(no comment)':'not uploaded yet'))}</span></label>`}).join('')}</div></div>`).join('')||'<div class="mut">No photos.</div>'}
+  <div class="foot2"><button class="ghost" id="jdn">${onCancel?'Next →':'Done'}</button><button id="jgo" ${sel.size?'':'disabled'}>🔗 Link ${sel.size||''} to a job…</button></div>`);
+  fillMinis($('#sheetIn')).then(()=>$('#sheetIn').querySelectorAll('.jpt .m').forEach(m=>m.onclick=null));
+  $('#sheetIn').querySelectorAll('[data-jk]').forEach(b=>b.onclick=ev=>{ev.preventDefault();const k=b.dataset.jk;if(!all.includes(k))return;sel.has(k)?sel.delete(k):sel.add(k);list_()});
+  $('#sheetIn').querySelectorAll('[data-jall]').forEach(b=>b.onclick=()=>{const e=S.entries.find(x=>x.id===b.dataset.jall);(e.files||[]).forEach(f=>{if(pickable(e,f))sel.add(key(e,f))});list_()});
+  $('#jdn').onclick=()=>{SHC=null;if(onDone)onDone();else closeSheet()};
+  $('#jgo').onclick=()=>{P={step:'dept',dept:'',sec:'',ssec:'',perf:''};pick()}};
+ const pick=()=>{const head=`<div class="h2">🔗 ${jpNo(sel.size)} → which job?</div>`;const foot=`<div class="foot2"><button class="ghost" id="jbk">← Back</button></div>`;
+  if(P.step==='dept'){sheet_(head+`<div class="s mut">Department</div><div class="choice"><button data-pd="Deck"><b>⚓</b><span>Deck</span></button><button data-pd="Engine"><b>⚙️</b><span>Engine &amp; Electrical</span></button></div>`+foot);
+   $('#sheetIn').querySelectorAll('[data-pd]').forEach(b=>b.onclick=()=>{P.dept=b.dataset.pd;P.step='sec';pick()});$('#jbk').onclick=list_}
+  else if(P.step==='sec'){sheet_(head+`<div class="s mut">${esc(P.dept==='Deck'?'Deck':'Engine & Electrical')} · section</div><div class="choice">${SECS.map(([k,l,i,sd])=>`<button data-ps="${k}"><b>${i}</b><span>Section ${k} – ${l}<small>${sd}</small></span></button>`).join('')}</div>`+foot);
+   $('#sheetIn').querySelectorAll('[data-ps]').forEach(b=>b.onclick=()=>{const k=b.dataset.ps;P.sec=k;P.perf=SECS.find(x=>x[0]===k)[4];P.ssec='';if(k==='3'||k==='4')P.ssec=k;else{const s=subsFor(k,P.dept);if(s.length===1)P.ssec=s[0][0]}P.step=P.ssec?'job':'ssec';pick()});$('#jbk').onclick=()=>{P.step='dept';pick()}}
+  else if(P.step==='ssec'){sheet_(head+`<div class="s mut">Section ${esc(P.sec)} – sub-section</div><div class="choice">${subsFor(P.sec,P.dept).map(([k,l])=>`<button data-pss="${k}"><b style="font-size:16px">${k}</b><span>${esc(l)}</span></button>`).join('')}</div>`+foot);
+   $('#sheetIn').querySelectorAll('[data-pss]').forEach(b=>b.onclick=()=>{P.ssec=b.dataset.pss;P.step='job';pick()});$('#jbk').onclick=()=>{P.step='sec';pick()}}
+  else{const cand=D.jobs.filter(j=>j.perf===P.perf&&j.dept===P.dept).slice(0,12);
+   const row=j=>`<div class="item" data-pj="${j.id}" style="cursor:pointer">○ <span class="jid">${j.id}</span> ${esc(j.title)}<div class="xs mut">${esc(j.perf)} · ${esc(j.dept)}</div></div>`;
+   sheet_(head+`<div class="s mut">${esc(secLabel(P.ssec))} · tap the job, or General</div><input id="pjs" placeholder="Search job by word or number…" style="margin:8px 0"><div class="card" id="pjl" style="padding:4px 14px"></div>`+foot);
+   const show=l=>{$('#pjl').innerHTML=`<div class="item" data-pj="GEN" style="cursor:pointer">○ <b>General – no spec job</b></div>`+l.map(row).join('');$('#pjl').querySelectorAll('[data-pj]').forEach(b=>b.onclick=()=>apply(b.dataset.pj))};show(cand);
+   $('#pjs').oninput=e=>{const q=e.target.value.trim();show(q?(J[q]?[J[q]]:search(q,'jobs',12).map(x=>x.r)):cand)};$('#jbk').onclick=()=>{P.step=P.sec==='3'||P.sec==='4'||subsFor(P.sec,P.dept).length===1?'sec':'ssec';pick()}}};
+ const apply=async jid=>{const by=urank()+' '+S.user.name,link={dept:P.dept,sec:P.sec,ssec:P.ssec,perf:P.perf,job:jid==='GEN'?'':jid,jobTitle:jid==='GEN'?'':J[jid].title,linkBy:by,editBy:by};
+  const byE={};sel.forEach(k=>{const [eid,fid]=k.split('|');(byE[eid]=byE[eid]||new Set()).add(fid)});let n=0;
+  for(const [eid,fids] of Object.entries(byE)){const e=S.entries.find(x=>x.id===eid);if(!e)continue;n+=fids.size;
+   if((e.files||[]).every(f=>fids.has(f.fid))){Object.assign(e,link);e.pending=true;e.updated=Date.now();await saveEntry(e)}
+   else{const ne=JSON.parse(JSON.stringify(e));delete ne.history;delete ne.rejected;delete ne.textOrig;ne.id='p'+uid();ne.files=e.files.filter(f=>fids.has(f.fid));Object.assign(ne,link);ne.pending=true;ne.updated=Date.now();
+    e.files=e.files.filter(f=>!fids.has(f.fid));e.editBy=by;e.pending=true;e.updated=Date.now();await saveEntry(e);await saveEntry(ne);L.push(ne.id)}}
+  sel.clear();toast('🔗 '+jpNo(n)+' linked to '+(link.job?link.job:'General · '+secLabel(link.ssec)));sendReceive(false);list_()};
+ list_()}
+/* comments for one Just Photos entry */
+function jpCaps(e){sheet(`<div class="h2">💬 Photo comments</div><div class="s mut">${esc(e.rank)} ${esc(e.name)} · ${esc(longD(e.date))} ${esc(e.time)}</div>
+ ${(e.files||[]).filter(jpImg).map(f=>`<div class="capi"><div class="ci"><span class="m" data-e="${e.id}" data-fid="${f.fid}">…</span></div><div style="flex:1;min-width:0"><textarea data-cc="${f.fid}" rows="2" placeholder="Comment">${esc(f.cap||'')}</textarea></div></div>`).join('')}
+ <div class="foot2"><button class="ghost" id="ccx">Cancel</button><button id="ccs">✔ Save comments</button></div>`);fillMinis($('#sheetIn'));
+ $('#ccx').onclick=closeSheet;$('#ccs').onclick=async()=>{$('#sheetIn').querySelectorAll('[data-cc]').forEach(t=>{const f=e.files.find(x=>x.fid===t.dataset.cc);if(f)f.cap=t.value.trim()});
+  e.editBy=urank()+' '+S.user.name;e.pending=true;e.updated=Date.now();await saveEntry(e);closeSheet();render();toast('Comments saved – sending…');sendReceive('save')}}
+/* before a report: unlinked Just Photos → link? → in the report? → comments */
+function jpGate(r){const inR=e=>isJP(e)&&!e.deleted&&e.date>=r.from&&e.date<=r.to&&(!r.dept||!jpDept(e)||jpDept(e)===r.dept)&&(e.files||[]).some(jpImg);
+ const und=()=>live().filter(e=>inR(e)&&!e.rep);if(!und().length)return Promise.resolve(true);
+ const rng=r.from===r.to?longD(r.from):longD(r.from)+' to '+longD(r.to);const cnt=L=>L.reduce((a,e)=>a+(e.files||[]).filter(jpImg).length,0);
+ return new Promise(res=>{let fin=false;const done=v=>{if(fin)return;fin=true;SHC=null;closeSheet();res(v)};const cancel=()=>{if(fin)return;fin=true;SHC=null;res(false)};
+  const q1=()=>{const U=und().filter(e=>!e.ssec);if(!U.length)return q2();
+   sheet(`<div class="h2">📷 ${jpNo(cnt(U))} not linked</div><div class="s">There ${cnt(U)===1?'is':'are'} <b>${jpNo(cnt(U))}</b> in Just Photos for ${esc(rng)} without a job.<br><br>Do you want to link ${cnt(U)===1?'it':'them'} to a job?</div><div class="foot2"><button class="ghost" id="g1n">No</button><button id="g1y">Yes – link</button></div>`);SHC=cancel;
+   $('#g1y').onclick=()=>jpLinker(U,q2,cancel);$('#g1n').onclick=q2};
+  const q2=()=>{const U=und();if(!U.length)return done(true);
+   sheet(`<div class="h2">📄 Put them in the report?</div><div class="s"><b>${jpNo(cnt(U))}</b> in Just Photos for ${esc(rng)}.<br><br><b>Yes</b> – they go into this report. Only photos with a comment are printed – you can type the comments next.<br><b>No</b> – left out of the report, still in Extract photos for that day.</div><div class="foot2"><button class="ghost" id="g2n">No</button><button id="g2y">Yes</button></div>`);SHC=cancel;
+   $('#g2n').onclick=async()=>{const by=urank()+' '+S.user.name;for(const e of U){e.rep='n';e.editBy=by;e.pending=true;e.updated=Date.now();await saveEntry(e)}done(true)};
+   $('#g2y').onclick=()=>q3(U)};
+  const q3=U=>{const needD=e=>!e.ssec&&!e.dept;const D_={};U.forEach(e=>{D_[e.id]=e.rdept||(r.dept&&needD(e)?r.dept:'')});
+   sheet(`<div class="h2">💬 Comments for the report</div><div class="s mut">Photos without a comment are left out of the report. Comments are saved to the photos for everyone.</div>
+   ${U.map(e=>`<div class="jpg"><div class="xs"><b>${esc(e.rank)} ${esc(e.name)}</b> · ${esc(e.time)} ${e.ssec?`<span class="chip sec">${esc(secLabel(e.ssec))}</span>${e.job?` <span class="chip">${esc(e.job)}</span>`:''}`:`<span class="chip">${esc(jpDept(e)?(jpDept(e)==='Deck'?'Deck':'Engine & Electrical')+' – general':'general')}</span>`}</div>
+    ${needD(e)?`<div class="seg" data-gdep="${e.id}"><span class="xs" style="align-self:center">Goes under:</span>${['Engine','Deck'].map(d=>`<button data-gd="${d}" class="${D_[e.id]===d?'on':''}">${d==='Engine'?'Engine & Electrical':'Deck'}</button>`).join('')}</div>`:''}
+    ${(e.files||[]).filter(jpImg).map(f=>`<div class="capi"><div class="ci"><span class="m" data-e="${e.id}" data-fid="${f.fid}">…</span></div><div style="flex:1;min-width:0"><textarea data-gc="${e.id}|${f.fid}" rows="2" placeholder="Comment – needed for the report">${esc(f.cap||'')}</textarea></div></div>`).join('')}</div>`).join('')}
+   <div class="xs mut" id="g3m"></div><div class="foot2"><button class="ghost" id="g3b">← Back</button><button id="g3s">✔ Save &amp; make report</button></div>`);SHC=cancel;fillMinis($('#sheetIn'));
+   $('#sheetIn').querySelectorAll('[data-gdep]').forEach(g=>g.querySelectorAll('[data-gd]').forEach(b=>b.onclick=()=>{D_[g.dataset.gdep]=b.dataset.gd;g.querySelectorAll('[data-gd]').forEach(x=>x.classList.toggle('on',x===b))}));
+   $('#g3b').onclick=q2;
+   $('#g3s').onclick=async()=>{const miss=U.filter(e=>needD(e)&&!D_[e.id]);if(miss.length){$('#g3m').textContent='Please choose Engine or Deck for '+miss.length+' set(s) of photos (from '+miss.map(e=>e.rank).join(', ')+').';return}
+    const by=urank()+' '+S.user.name;
+    $('#sheetIn').querySelectorAll('[data-gc]').forEach(t=>{const [eid,fid]=t.dataset.gc.split('|');const e=U.find(x=>x.id===eid);const f=e&&e.files.find(x=>x.fid===fid);if(f)f.cap=t.value.trim()});
+    for(const e of U){e.rep='y';if(needD(e))e.rdept=D_[e.id];e.editBy=by;e.pending=true;e.updated=Date.now();await saveEntry(e)}
+    const n=U.reduce((a,e)=>a+e.files.filter(f=>jpImg(f)&&f.cap).length,0);toast(jpNo(n)+' with comments go into the report');done(true)}};
+  q1()})}
 /* ---------- meeting ---------- */
 let MT=null;
 function renderMeeting(){if(!canMeeting()){go('home');return}if(!MT)MT={files:[],text:''};
@@ -636,31 +755,33 @@ function renderMeeting(){if(!canMeeting()){go('home');return}if(!MT)MT={files:[]
   const fid=uid();await DB.put('blobs',f,fid);MT.files.push({fid,name:f.name,mime:f.type||'application/octet-stream',size:f.size,tr:true});renderMeeting()};i.click()};
  $('#mdis').onclick=async()=>{if(!$('#mdis').dataset.c){$('#mdis').dataset.c=1;$('#mdis').textContent='Tap again to cancel';return}for(const f of MT.files)await DB.del('blobs',f.fid);MT=null;go('home')};
  $('#msave').onclick=async()=>{keep();if(!MT.text.trim()&&!MT.files.length){toast('Attach the recording or the transcript first');return}
-  const e={id:'m'+uid(),kind:'meeting',dept:'Deck & Engine',perf:'',rank:S.user.rank,name:S.user.name,device:S.user.device,date:today(),time:nowTime(),ts:new Date().toISOString(),
+  const e={id:'m'+uid(),kind:'meeting',dept:'Deck & Engine',perf:'',rank:urank(),name:S.user.name,device:S.user.device,date:today(),time:nowTime(),ts:new Date().toISOString(),
    text:'Daily meeting with drydock team',transcript:MT.text.trim(),job:'',jobTitle:'',status:'',files:MT.files,deleted:false,test:!!S.testMode,pending:true,updated:Date.now()};
   try{await saveEntry(e)}catch(err){toast('Could not save on this phone: '+err.message,6000);return}
   MT=null;S.view='timeline';render();toast('📱 Meeting saved on this phone – sending…');sendReceive('save')}}
 /* ---------- timeline ---------- */
 let TF={dept:'All',date:''};
 function entryCard(e){const dcls=e.kind==='meeting'?'meeting':e.dept==='Deck'?'Deck':'Engine';
- const tr=e.transcript||'';const txt=e.kind==='meeting'?`🎙️ Daily meeting\n${tr?tr.slice(0,500)+(tr.length>500?'…':''):'(transcript attached as file)'}`:(e.text);
- return `<div class="entry ${dcls}"><div class="who"><b>${esc(e.time)}</b> · ${esc(e.rank)} – ${esc(e.name)} ${e.kind!=='meeting'?`<span class="chip ${e.dept==='Deck'?'deck':'eng'}">${esc(e.dept)}</span>`:''}${e.ssec?`<span class="chip sec">${esc(secLabel(e.ssec))}</span>`:e.perf?`<span class="chip">${esc(e.perf)}</span>`:''}</div>
+ const tr=e.transcript||'';const txt=e.jp&&!e.text?'📷 Just photos':e.kind==='meeting'?`🎙️ Daily meeting\n${tr?tr.slice(0,500)+(tr.length>500?'…':''):'(transcript attached as file)'}`:(e.text);
+ return `<div class="entry ${dcls}"><div class="who"><b>${esc(e.time)}</b> · ${esc(e.rank)} – ${esc(e.name)} ${e.kind!=='meeting'&&e.dept?`<span class="chip ${e.dept==='Deck'?'deck':'eng'}">${esc(e.dept)}</span>`:''}${e.ssec?`<span class="chip sec">${esc(secLabel(e.ssec))}</span>`:e.perf?`<span class="chip">${esc(e.perf)}</span>`:''}</div>
  <div class="txt">${esc(txt)}</div>${e.stc?`<div class="s stc"><b>${stLabel(e)}:</b> ${esc(e.stc)}</div>`:''}
- <div>${e.job?`<span class="chip" data-job="${e.job}">${e.job} ${esc((e.jobTitle||'').slice(0,40))}</span>`:''}${e.job&&JST[e.jst]?`<span class="chip ${JST[e.jst][1]}">${esc(stText(e))}</span>`:''}${e.kind==='spares'?`<span class="chip ${e.confirmed?'ok':'warn'}" data-order="${esc(e.order)}">${esc(e.order)} ${e.confirmed?'received ✔ confirmed':'received – pending Chief'}</span>`:''}
+ <div>${e.job?`<span class="chip" data-job="${e.job}">${e.job} ${esc((e.jobTitle||'').slice(0,40))}</span>`:''}${e.job&&JST[e.jst]?`<span class="chip ${JST[e.jst][1]}">${esc(stText(e))}</span>`:''}${e.jp&&!e.ssec?'<span class="chip warn">🔗 not linked to a job</span>':''}${e.jp&&e.rep==='y'?'<span class="chip ok">in report</span>':''}${e.jp&&e.rep==='n'?'<span class="chip">not in report</span>':''}${e.kind==='spares'?`<span class="chip ${e.confirmed?'ok':'warn'}" data-order="${esc(e.order)}">${esc(e.order)} ${e.confirmed?'received ✔ confirmed':'received – pending Chief'}</span>`:''}
  ${e.pending?'<span class="chip warn">📱 on phone – not sent yet</span>':'<span class="chip ok">✓ in database</span>'}${(e.files||[]).some(f=>f.upErr)?'<span class="chip warn">photo retry pending</span>':''}${e.rejected?`<span class="chip bad">${esc(e.rejected)}</span>`:''}${e.test?'<span class="chip test">TEST</span>':''}${e.kind==='meeting'&&(e.transcript||'').length>500?`<button class="ghost sm" data-full="${e.id}">Read full transcript</button>`:''}</div>
  ${miniHTML(e)}
- ${canEdit(e)||(isChief()&&e.kind==='spares'&&!e.confirmed)?`<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">${canEdit(e)?`<button class="ghost sm" data-ed="${e.id}">✏️ Edit</button>`:''}${isChief()?`<button class="ghost sm" data-dl="${e.id}">🗑 Delete</button>`:''}${isChief()&&e.kind==='spares'&&!e.confirmed?`<button class="sm" data-cf="${e.id}">✔ Confirm received</button>`:''}</div>`:''}</div>`}
+ ${e.jp?(canLinkJP(e)||isChief()?`<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">${canLinkJP(e)?`<button class="ghost sm" data-jl="${e.id}">🔗 ${e.ssec?'Change job':'Link to job'}</button><button class="ghost sm" data-jc="${e.id}">💬 Comments</button>`:''}${isChief()?`<button class="ghost sm" data-dl="${e.id}">🗑 Delete</button>`:''}</div>`:''):canEdit(e)||(isChief()&&e.kind==='spares'&&!e.confirmed)?`<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">${canEdit(e)?`<button class="ghost sm" data-ed="${e.id}">✏️ Edit</button>`:''}${isChief()?`<button class="ghost sm" data-dl="${e.id}">🗑 Delete</button>`:''}${isChief()&&e.kind==='spares'&&!e.confirmed?`<button class="sm" data-cf="${e.id}">✔ Confirm received</button>`:''}</div>`:''}</div>`}
 function miniHTML(e){return (e.files||[]).length?`<div class="minis">${e.files.map(f=>`<figure class="mf"><div class="m" data-e="${e.id}" data-fid="${f.fid}">…</div>${f.cap?`<figcaption>${esc(f.cap)}</figcaption>`:''}</figure>`).join('')}</div>`:''}
 function renderTimeline(){let L=live();if(TF.dept==='Deck')L=L.filter(e=>e.dept==='Deck'||e.kind==='meeting');if(TF.dept==='Engine')L=L.filter(e=>e.dept==='Engine'||e.kind==='meeting');if(TF.date)L=L.filter(e=>e.date===TF.date);
- L.sort((a,b)=>String(b.ts).localeCompare(String(a.ts)));const days={};L.forEach(e=>(days[e.date]=days[e.date]||[]).push(e));
+ L.sort((a,b)=>String(b.ts).localeCompare(String(a.ts)));const days={};const UL=live().filter(e=>isJP(e)&&!e.ssec&&canLinkJP(e)&&(!TF.date||e.date===TF.date));const ULn=UL.reduce((a,e)=>a+(e.files||[]).filter(jpImg).length,0);L.forEach(e=>(days[e.date]=days[e.date]||[]).push(e));
  shell('Timeline',`${L.length} entries`,`<div class="seg">${['All','Deck','Engine'].map(d=>`<button data-tf="${d}" class="${TF.dept===d?'on':''}">${d==='Engine'?'Engine & Elec.':d}</button>`).join('')}<input type="date" id="tfd" value="${TF.date}" style="width:auto;padding:7px 10px">${TF.date?'<button class="ghost" id="tfc">All dates</button>':''}</div>
- ${Object.keys(days).map(d=>`<div class="mut s" style="margin:14px 0 6px;font-weight:700">${d}</div>${days[d].map(entryCard).join('')}`).join('')||'<div class="card mut">No entries yet. Tap ➕ Update to add the first one.</div>'}`);
- $('#app').querySelectorAll('[data-tf]').forEach(b=>b.onclick=()=>{TF.dept=b.dataset.tf;renderTimeline()});$('#tfd').onchange=e=>{TF.date=e.target.value;renderTimeline()};if($('#tfc'))$('#tfc').onclick=()=>{TF.date='';renderTimeline()};
+ ${ULn?`<button class="ghost" id="tjl" style="width:100%;margin-top:6px">🔗 ${jpNo(ULn)} in Just Photos not linked – link to jobs</button>`:''}${Object.keys(days).map(d=>`<div class="mut s" style="margin:14px 0 6px;font-weight:700">${d}</div>${days[d].map(entryCard).join('')}`).join('')||'<div class="card mut">No entries yet. Tap ➕ Update to add the first one.</div>'}`);
+ $('#app').querySelectorAll('[data-tf]').forEach(b=>b.onclick=()=>{TF.dept=b.dataset.tf;renderTimeline()});$('#tfd').onchange=e=>{TF.date=e.target.value;renderTimeline()};if($('#tfc'))$('#tfc').onclick=()=>{TF.date='';renderTimeline()};if($('#tjl'))$('#tjl').onclick=()=>jpLinker(UL,()=>{closeSheet();render()});
  bindEntryButtons($('#app'));fillMinis($('#app'))}
 function bindEntryButtons(root){root.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>editEntry(b.dataset.ed));
- root.querySelectorAll('[data-dl]').forEach(b=>b.onclick=async()=>{if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to delete';return}const e=S.entries.find(x=>x.id===b.dataset.dl);e.deleted=true;e.pending=true;e.editBy=S.user.rank+' '+S.user.name;await saveEntry(e);render();sendReceive('save')});
+ root.querySelectorAll('[data-jl]').forEach(b=>b.onclick=()=>{const e=S.entries.find(x=>x.id===b.dataset.jl);if(e)jpLinker([e],()=>{closeSheet();render()})});
+ root.querySelectorAll('[data-jc]').forEach(b=>b.onclick=()=>{const e=S.entries.find(x=>x.id===b.dataset.jc);if(e)jpCaps(e)});
+ root.querySelectorAll('[data-dl]').forEach(b=>b.onclick=async()=>{if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to delete';return}const e=S.entries.find(x=>x.id===b.dataset.dl);e.deleted=true;e.pending=true;e.editBy=urank()+' '+S.user.name;await saveEntry(e);render();sendReceive('save')});
  root.querySelectorAll('[data-full]').forEach(b=>b.onclick=()=>{const e=S.entries.find(x=>x.id===b.dataset.full);sheet(`<div class="h2">Daily meeting ${esc(e.date)} ${esc(e.time)}</div><pre class="scope" style="max-height:none">${esc(e.transcript)}</pre>`)});
- root.querySelectorAll('[data-cf]').forEach(b=>b.onclick=async()=>{const e=S.entries.find(x=>x.id===b.dataset.cf);e.confirmed=true;e.pending=true;e.editBy=S.user.rank+' '+S.user.name;await saveEntry(e);toast('Confirmed ✔ – sending…');render();sendReceive('save')})}
+ root.querySelectorAll('[data-cf]').forEach(b=>b.onclick=async()=>{const e=S.entries.find(x=>x.id===b.dataset.cf);e.confirmed=true;e.pending=true;e.editBy=urank()+' '+S.user.name;await saveEntry(e);toast('Confirmed ✔ – sending…');render();sendReceive('save')})}
 function editEntry(id){const e=S.entries.find(x=>x.id===id);const E={jst:e.jst||'',sub:e.sub||'',stc:e.stc||'',cdate:e.cdate||'',appr:e.appr||'',job:e.job};const ims=(e.files||[]).filter(f=>/^image\//.test(f.mime));
  const secOpts=e.kind==='update'&&e.dept?[...subsFor('1',e.dept),...subsFor('2',e.dept),['3','Contractor jobs'],['4','Class surveys']]:[];
  sheet(`<div class="h2">Edit update</div>${secOpts.length?`<label class="l">Section</label><select id="esec"><option value="">– not set –</option>${secOpts.map(([k,l])=>`<option value="${k}" ${e.ssec===k?'selected':''}>${k} ${esc(l)}</option>`).join('')}</select>`:''}<label class="l">Text</label><textarea id="etx">${esc(e.kind==='meeting'?e.transcript:e.text)}</textarea>
@@ -680,7 +801,7 @@ function editEntry(id){const e=S.entries.find(x=>x.id===id);const E={jst:e.jst||
    if(caps.filter(c=>c[1]).length<need){toast(need===1?'Please name the photo':'Please name at least 2 photos');return}caps.forEach(([fid,v])=>{const f=e.files.find(x=>x.fid===fid);if(f)f.cap=v});
    if($('#esec')){const v=$('#esec').value;e.ssec=v;e.sec=v?v.split('.')[0]:'';if(v)e.perf=SECS.find(x=>x[0]===e.sec)[4]}
    e.text=$('#etx').value}
-  e.pending=true;e.editBy=S.user.rank+' '+S.user.name;await saveEntry(e);closeSheet();render();sendReceive('save')}}
+  e.pending=true;e.editBy=urank()+' '+S.user.name;await saveEntry(e);closeSheet();render();sendReceive('save')}}
 /* ---------- status from timeline ---------- */
 function orderStatus(o){const u=live().filter(e=>e.kind==='spares'&&e.order===o.no).sort((a,b)=>String(a.ts).localeCompare(String(b.ts)));
  if(u.length){const l=u[u.length-1];return {txt:l.confirmed?'RECEIVED ONBOARD '+l.date+' (confirmed by Chief)':'RECEIVED ONBOARD '+l.date+' – pending Chief confirmation',src:'Ship timeline',cls:l.confirmed?'ok':'warn'}}
@@ -796,7 +917,7 @@ async function piAdd(o,k,inp){const list=[...inp.files];inp.value='';if(!list.le
   if(!b){toast(`${f.name} – photo could not be made under 5 MB, skipped`,5000);continue}if(b.size>PIMAX){toast(`${f.name} is ${fmtMB(f.size)} – maximum is 20 MB`,5000);continue}const ext=isImg?'jpg':((String(f.name||'').match(/\.([A-Za-z0-9]{1,5})$/)||[,'pdf'])[1].toLowerCase());
   const fid='p'+uid();await DB.put('blobs',b,fid);files.push({fid,name:`${o.no}_added_${st}${files.length?'_'+(files.length+1):''}.${ext}`,mime:isImg?'image/jpeg':(f.type||piMime('.'+ext)),size:b.size})}
  if(!files.length)return;
- const e={id:'p'+uid(),kind:'podoc',order:o.no,dkind:k,dept:'',perf:'',job:'',status:'',text:(k==='P'?'P.O ':'Invoice ')+o.no,rank:S.user.rank,name:S.user.name,device:S.user.device,date:today(),time:nowTime(),ts:new Date().toISOString(),files,test:!!S.testMode,deleted:false,pending:true,updated:Date.now()};
+ const e={id:'p'+uid(),kind:'podoc',order:o.no,dkind:k,dept:'',perf:'',job:'',status:'',text:(k==='P'?'P.O ':'Invoice ')+o.no,rank:urank(),name:S.user.name,device:S.user.device,date:today(),time:nowTime(),ts:new Date().toISOString(),files,test:!!S.testMode,deleted:false,pending:true,updated:Date.now()};
  try{await saveEntry(e)}catch(err){toast('Could not save on this phone: '+err.message,5000);return}
  PIT=k;toast(navigator.onLine?`✅ ${k==='P'?'P.O':'Invoice'} saved – sending to Drive…`:'📱 Saved on this phone – it will go to Drive when internet is back',4000,true);piRedraw(o);
  await sendReceive('save');piRedraw(o)}
@@ -927,7 +1048,9 @@ function renderReports(){const ok=canReport();
  <div class="card"><b>Automatic daily email</b><div class="s mut">Sent to the Chief Engineer every day at ${pad(S.reportHour)}:00 ship time.${isChief()?' Change it in Settings.':''}</div></div>`);
  $('#rf').onchange=e=>{RP.from=e.target.value;if(RP.to<RP.from){RP.to=RP.from;$('#rt').value=RP.to}};$('#rt').onchange=e=>{RP.to=e.target.value};
  const gen=async dept=>{if(!navigator.onLine){toast('Needs internet');return}if(RP.to<RP.from){toast('"To" date is before "From"');return}const m=$('#rmsg');$('#rD').disabled=$('#rE').disabled=true;
-  try{m.textContent='Sending latest updates…';await sendReceive(false);m.textContent='Building the '+dept+' report with photos – this can take a minute…';
+  try{m.textContent='Sending latest updates…';await sendReceive(false);
+   if(!(await jpGate({from:RP.from,to:RP.to,dept}))){m.textContent='Report not made – the Just Photos question was closed. Tap the button again.';return}await sendReceive(false);
+   m.textContent='Building the '+dept+' report with photos – this can take a minute…';
    const r=await api('report',{kind:'records',dept,from:RP.from,to:RP.to,rank:S.user.rank,name:S.user.name},360000);
    if(r.b64){const b=b64ToBlob(r.b64,'application/vnd.openxmlformats-officedocument.wordprocessingml.document');downloadBlob(b,r.name);m.innerHTML='✔ '+esc(r.name)+' downloaded. Also saved in Google Drive › Reports.'}
    else{m.innerHTML='✔ Report is large – <a href="'+esc(r.url)+'" target="_blank" rel="noopener">open it from Google Drive</a>'}}
@@ -961,10 +1084,10 @@ function makeZip(files){const enc=new TextEncoder();const parts=[],central=[];le
  return new Blob([...parts,...central,new Uint8Array(e.buffer)],{type:'application/zip'})}
 async function getBlob(f){let b=await DB.get('blobs',f.fid);if(!b&&f.driveId&&navigator.onLine&&CFG.SERVER_URL){const r=await api('file',{driveId:f.driveId},180000);b=b64ToBlob(r.b64,r.mime);await DB.put('blobs',b,f.fid)}return b||null}
 const safeName=t=>String(t||'Update').replace(/[\\/:*?"<>|\r\n\t]+/g,' ').replace(/\s+/g,' ').trim().replace(/^(.{90}).*$/,(m,x)=>x.replace(/\s+\S*$/,'')).replace(/[. ]+$/,'')||'Update';
-function photoEntries(){const a=PX.date+' '+(PX.from||'00:00'),b=(PX.date2||PX.date)+' '+(PX.to||'23:59');return live().filter(e=>e.kind==='update'&&e.ssec&&(e.date+' '+e.time)>=a&&(e.date+' '+e.time)<=b&&(e.files||[]).some(f=>/^image\//.test(f.mime))).sort((a,b)=>String(a.ts).localeCompare(String(b.ts)))}
+function photoEntries(){const a=PX.date+' '+(PX.from||'00:00'),b=(PX.date2||PX.date)+' '+(PX.to||'23:59');return live().filter(e=>e.kind==='update'&&(e.ssec||e.jp)&&(e.date+' '+e.time)>=a&&(e.date+' '+e.time)<=b&&(e.files||[]).some(f=>/^image\//.test(f.mime))).sort((a,b)=>String(a.ts).localeCompare(String(b.ts)))}
 const fsn=t=>safeName(String(t||'').replace(/\//g,'-'));
-function pxTop(e){return e.sec==='1'?'Shipyard':e.sec==='2'?(e.dept==='Deck'?'Crew Deck':'Crew Engine'):e.sec==='3'?'Contractor':e.sec==='4'?'Class surveys':''}
-function pxFolder(e){const top=pxTop(e);const jf=e.job?fsn(e.job+' '+(e.jobTitle||(J[e.job]?J[e.job].title:''))):'';
+function pxTop(e){return e.jp&&!e.ssec?'Just photos':e.sec==='1'?'Shipyard':e.sec==='2'?(e.dept==='Deck'?'Crew Deck':'Crew Engine'):e.sec==='3'?'Contractor':e.sec==='4'?'Class surveys':''}
+function pxFolder(e){const top=pxTop(e);if(top==='Just photos'){const d=jpDept(e);return top+'/'+(d==='Deck'?'Deck':d==='Engine'?'Engine':'Not set')}const jf=e.job?fsn(e.job+' '+(e.jobTitle||(J[e.job]?J[e.job].title:''))):'';
  if(e.sec==='1'||e.sec==='2'){const sub=fsn(secLabel(e.ssec));return top+'/'+sub+(jf?'/'+jf:'')}
  return top+'/'+(jf||fsn(secLabel(e.sec)))}
 function renderPhotos(){if(!canExtract()){go('home');return}const L=photoEntries();const n=L.reduce((a,e)=>a+e.files.filter(f=>/^image\//.test(f.mime)).length,0);
@@ -972,7 +1095,7 @@ function renderPhotos(){if(!canExtract()){go('home');return}const L=photoEntries
  shell('Extract photos','Zip of section photos for a date range',`<div class="card"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div style="min-width:0"><label class="l">From date (required)</label><input type="date" id="pxd" value="${PX.date}"></div><div style="min-width:0"><label class="l">To date (required)</label><input type="date" id="pxd2" value="${PX.date2}"></div></div>
  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div style="min-width:0"><label class="l">From time (optional)</label><input type="time" id="pxf" value="${PX.from}"></div><div style="min-width:0"><label class="l">To time (optional)</label><input type="time" id="pxt" value="${PX.to}"></div></div>
  <div class="xs mut" style="margin-top:4px">From time applies to the first date, To time to the last date.</div>
- <div class="banner info" style="margin-top:10px">${L.length} update(s) with ${n} photo(s).<br>${['Shipyard','Crew Deck','Crew Engine','Contractor','Class surveys'].map(t=>`${t}: ${cnt[t]||0}`).join(' · ')}<br><span class="xs">Folders: top folder → sub-section → job (no.+name). Photos named by date, time and photo comment.</span></div>
+ <div class="banner info" style="margin-top:10px">${L.length} update(s) with ${n} photo(s).<br>${['Shipyard','Crew Deck','Crew Engine','Contractor','Class surveys','Just photos'].map(t=>`${t}: ${cnt[t]||0}`).join(' · ')}<br><span class="xs">Folders: top folder → sub-section → job (no.+name). Photos named by date, time and photo comment.</span></div>
  <button id="pxgo" style="width:100%" ${n?'':'disabled'}>🗂️ Create zip and download</button><div class="xs mut" id="pxm" style="margin-top:8px">Send / Receive runs first so photos from all phones are included. Needs internet for photos taken on other phones.</div></div>`,{back:()=>go('home')});
  $('#pxd').onchange=e=>{PX.date=e.target.value;if(!PX.date2||PX.date2<PX.date)PX.date2=PX.date;renderPhotos()};$('#pxd2').onchange=e=>{PX.date2=e.target.value;renderPhotos()};$('#pxf').onchange=e=>{PX.from=e.target.value;renderPhotos()};$('#pxt').onchange=e=>{PX.to=e.target.value;renderPhotos()};
  $('#pxgo').onclick=async()=>{if(!PX.date||!PX.date2){toast('Choose both dates');return}if(PX.date2<PX.date){toast('"To date" is before "From date"');return}const m=$('#pxm');$('#pxgo').disabled=true;
@@ -988,7 +1111,7 @@ function renderPhotos(){if(!canExtract()){go('home');return}const L=photoEntries
   catch(e){m.textContent='Failed: '+e.message}finally{$('#pxgo').disabled=false}}}
 /* ---------- settings ---------- */
 function renderSettings(){const all=S.entries.length;
- shell('Settings',`App version ${VERSION}`,`<div class="card"><div class="kv"><div>Logged in</div><div>${esc(S.user.rank)} – ${esc(S.user.name)}${isChief()?' <span class="chip ok">Master account</span>':role()==='vm'?' <span class="chip">Vessel Manager</span>':''}</div><div>Department</div><div>${esc(S.user.dept)}</div>
+ shell('Settings',`App version ${VERSION}`,`<div class="card"><div class="kv"><div>Logged in</div><div>${esc(urank())} – ${esc(S.user.name)}${isChief()?' <span class="chip ok">Master account</span>':role()==='vm'?' <span class="chip">Vessel Manager</span>':''}</div><div>Department</div><div>${esc(S.user.dept)}</div>
  <div>Entries on phone</div><div>${all} (${pending()} not sent)</div><div>Last sync</div><div>${S.lastSync?new Date(S.lastSync).toLocaleString():'never'}</div><div>Records</div><div>${esc(D.built)} · ${D.jobs.length} jobs · ${D.orders.length} reqns</div></div></div>
  ${isChief()?`<div class="card"><b>🧪 Test mode</b><div class="s mut">${S.testMode?'ON – every new entry is marked TEST on all phones.':'OFF – entries are live drydock records.'}</div><div style="display:flex;gap:8px;margin-top:8px"><button id="tmon" ${S.testMode?'disabled':''}>Turn ON</button><button class="ghost" id="tmoff" ${S.testMode?'':'disabled'}>Turn OFF</button></div>
  <button class="danger" id="purge" style="width:100%;margin-top:10px">🗑 Delete ALL test entries and their photos</button><div class="xs mut" style="margin-top:4px">Removes them from Google Sheet, Drive and every phone, and switches Test mode OFF. Cannot be undone.</div></div>`:''}
@@ -1013,9 +1136,9 @@ function renderSettings(){const all=S.entries.length;
 /* ================= home-screen layout (Chief edits, all phones get it) ================= */
 const LDEF={photo:'duke.jpg',px:50,py:50,zoom:1,photoH:230,order:['chat','sreports','meeting','timeline','spares','jobs','reports','photos','settings'],hidden:[],tileSize:'m',cols:3,textScale:100,creditSize:10.5,creditAlign:'right',swapBig:false,names:{}};
 const BUILTIN=[['ship1.jpg','Side view'],['duke.jpg','Bow quarter'],['ship3.jpg','Bow-on']];
-const BIGDEF={ask:'Ask me anything',askSub:'Jobs, spares, who does what',upd:'Update',updSub:'Voice or text + photos'};
+const BIGDEF={ask:'Ask me anything',askSub:'Jobs, spares, who does what',upd:'Update',updSub:'Voice or text + photos',jp:'Just Photos',jpSub:'Camera or gallery · comment optional'};
 const TXTDEF={heroT:'MT Front Duke',heroS:'Second Special Survey · COSCO Zhoushan',cred1:'Conceptualized by CE',cred2:'Powered by Team Front Duke 2026'};
-const NMAX={askSub:50,updSub:50,heroT:40,heroS:60,cred1:50,cred2:50};
+const NMAX={askSub:50,updSub:50,jpSub:50,heroT:40,heroS:60,cred1:50,cred2:50};
 const TILEDEF={chat:['💬','Chat',()=>!noChat()],sreports:['📑','Service reports'],meeting:['🎙️','Daily meeting',()=>canMeeting()],timeline:['🕒','Timeline'],spares:['📦','Spares'],jobs:['🔧','Jobs'],reports:['📄','Reports'],photos:['🗂️','Extract photos',()=>canExtract()],settings:['⚙️','Settings']};
 let ED=null,IC=null;
 function lay(){const L=Object.assign({},LDEF,S.layout||{});const known=Object.keys(TILEDEF);
@@ -1032,7 +1155,8 @@ function heroHTML(L,edit){return `<div class="hero${edit?' editing':''}" id="her
  ${edit?'<button type="button" class="txt edtxt" id="htx" title="Edit text on photo">':'<div class="txt">'}${tName(L,'heroT')?`<h1>${esc(tName(L,'heroT'))}</h1>`:''}${tName(L,'heroS')?`<p>${esc(tName(L,'heroS'))}</p>`:''}${edit?`${!tName(L,'heroT')&&!tName(L,'heroS')?'<p>(no text)</p>':''}<span class="edpen">✏️ Tap to edit text</span></button>`:'</div>'}${edit?'<div class="edhint">☝ Drag to move · pinch or slider to zoom</div>':''}</div>`}
 function bigHTML(L,edit){const at=edit?' data-ren="ask"':' data-go="ask"',ut=edit?' data-ren="upd"':' data-go="update"',pen=edit?'<span class="ren">✏️</span>':'';
  const a=`<button class="bigbtn ask"${at}><span class="ic">💬</span><span>${esc(tName(L,'ask'))}<small>${esc(tName(L,'askSub'))}</small></span>${pen}</button>`,u=`<button class="bigbtn upd"${ut}><span class="ic">➕</span><span>${esc(tName(L,'upd'))}<small>${esc(tName(L,'updSub'))}</small></span>${pen}</button>`;
- return `<div class="big2">${L.swapBig?u+a:a+u}</div>`}
+ const jt=edit?' data-ren="jp"':' data-go="jphoto"',j=`<button class="bigbtn jp"${jt}><span class="ic">📷</span><span>${esc(tName(L,'jp'))}<small>${esc(tName(L,'jpSub'))}</small></span>${pen}</button>`;
+ return `<div class="big2">${L.swapBig?u+a:a+u}${j}</div>`}
 function tilesHTML(L,edit){const it=L.order.filter(k=>{const d=TILEDEF[k];return !d[2]||d[2]()}).filter(k=>edit||!L.hidden.includes(k));
  return `<div class="tiles ts-${L.tileSize}${edit?' editing':''}" id="tiles" style="grid-template-columns:repeat(${clamp(+L.cols||3,2,4)},1fr)">${it.map(k=>{const i=TILEDEF[k][0],l=esc(tName(L,k));const hid=L.hidden.includes(k);
   return edit?`<div class="tile${hid?' hid':''}" data-tid="${k}"><b>${i}</b>${l}${k==='settings'?'<span class="eye lock" title="Always shown">🔒</span>':`<span class="eye" data-eye="${k}">${hid?'🚫':'👁'}</span>`}<span class="ren">✏️</span></div>`:`<button class="tile" data-go="${k}"><b>${i}</b>${l}${k==='chat'?'<span class="tbadge" data-chatbadge style="display:none"></span>':''}</button>`}).join('')}</div>`}
@@ -1159,7 +1283,7 @@ const NOCHAT=['Vessel Manager','Superintendent'];const noChat=()=>!!S.user&&NOCH
 const DOCRE=/\.(pdf|docx?)$/i;const docMime=n=>/\.pdf$/i.test(n)?'application/pdf':/\.docx$/i.test(n)?'application/vnd.openxmlformats-officedocument.wordprocessingml.document':'application/msword';
 let CH={show:150,att:[],draft:'',delArm:'',delOpen:''};
 const chats=()=>S.entries.filter(e=>e.kind==='chat').sort((a,b)=>String(a.ts).localeCompare(String(b.ts)));
-const isMine=e=>e.rank===S.user.rank&&String(e.name||'').trim().toLowerCase()===String(S.user.name||'').trim().toLowerCase();
+const isMine=e=>e.rank===urank()&&String(e.name||'').trim().toLowerCase()===String(S.user.name||'').trim().toLowerCase();
 async function chatUnread(){const rd=(await DB.get('kv','chatRead'))||'';return chats().filter(e=>!e.deleted&&!isMine(e)&&String(e.ts)>rd).length}
 async function markChatRead(){const L=chats();if(L.length)await DB.put('kv',String(L[L.length-1].ts),'chatRead');updChatBadge()}
 async function updChatBadge(){const n=S.user&&D&&!noChat()?await chatUnread():0;document.querySelectorAll('[data-chatbadge]').forEach(b=>{b.textContent=n>99?'99+':String(n);b.style.display=n?'':'none'})}
@@ -1197,7 +1321,7 @@ function bindChatList(){const cl=$('#cl');if(!cl)return;
  if($('#cmore'))$('#cmore').onclick=()=>{CH.show+=150;$('#cl').innerHTML=chatListHTML();bindChatList()};
  cl.querySelectorAll('.cb').forEach(b=>b.onclick=ev=>{if(ev.target.closest('.m,.cv,.cfile,[data-cdel]'))return;const d=b.querySelector('[data-cdel]');if(d){d.classList.toggle('hidden');CH.delOpen=d.classList.contains('hidden')?'':d.dataset.cdel;CH.delArm=''}});
  cl.querySelectorAll('[data-cdel]').forEach(b=>b.onclick=async()=>{if(!b.dataset.c){b.dataset.c=1;CH.delArm=b.dataset.cdel;b.textContent='Tap again to delete';return}CH.delOpen='';CH.delArm='';
-  const e=S.entries.find(x=>x.id===b.dataset.cdel);e.deleted=true;e.pending=true;e.editBy=S.user.rank+' '+S.user.name;await saveEntry(e);refreshChat();sendReceive(false)});
+  const e=S.entries.find(x=>x.id===b.dataset.cdel);e.deleted=true;e.pending=true;e.editBy=urank()+' '+S.user.name;await saveEntry(e);refreshChat();sendReceive(false)});
  cl.querySelectorAll('[data-cfile]').forEach(v=>v.onclick=async()=>{const e=S.entries.find(x=>x.id===v.dataset.e);const f=e&&e.files.find(x=>x.fid===v.dataset.cfile);if(!f)return;const sm=v.querySelector('small');sm.textContent='⏳ downloading…';
   const u=await fileURL(f);if(!u){sm.textContent='not downloaded – needs internet';return}const a=document.createElement('a');a.href=u;a.download=f.name||'file';document.body.appendChild(a);a.click();a.remove();sm.textContent='✔ downloaded – tap to download again'});
  cl.querySelectorAll('[data-cvid]').forEach(v=>v.onclick=async()=>{const e=S.entries.find(x=>x.id===v.dataset.e);const f=e&&e.files.find(x=>x.fid===v.dataset.cvid);if(!f)return;v.innerHTML='⏳ loading…';
@@ -1222,7 +1346,7 @@ async function showAtt(){const box=$('#catt');if(!box)return;box.classList.toggl
  for(const f of CH.att){if(/^image/.test(f.mime)){const b=await DB.get('blobs',f.fid);const el=box.querySelector(`[data-ca="${f.fid}"]`);if(b&&el){const im=document.createElement('img');im.src=URL.createObjectURL(b);el.prepend(im)}}}
  box.querySelectorAll('[data-carm]').forEach(b=>b.onclick=async()=>{await DB.del('blobs',b.dataset.carm);CH.att=CH.att.filter(f=>f.fid!==b.dataset.carm);showAtt()})}
 async function chatSend(){const ta=$('#cin');const text=ta.value.trim();if(!text&&!CH.att.length)return;
- const e={id:'c'+uid(),kind:'chat',dept:'',perf:'',job:'',jobTitle:'',status:'',rank:S.user.rank,name:S.user.name,device:S.user.device,date:today(),time:nowTime(),ts:new Date().toISOString(),
+ const e={id:'c'+uid(),kind:'chat',dept:'',perf:'',job:'',jobTitle:'',status:'',rank:urank(),name:S.user.name,device:S.user.device,date:today(),time:nowTime(),ts:new Date().toISOString(),
   text,mentions:MENTION_RANKS.filter(r=>text.includes('@'+r)),files:CH.att,test:!!S.testMode,deleted:false,pending:true,updated:Date.now()};
  try{await saveEntry(e)}catch(err){toast('Could not save on this phone: '+err.message,5000);return}
  CH.att=[];CH.draft='';ta.value='';ta.style.height='auto';showAtt();$('#cmen').classList.add('hidden');refreshChat();scrollChat();
@@ -1264,14 +1388,16 @@ function renderOffice(){if(!OF){go('reports');return}const o=OF;const back=()=>{
  if(o.step==='date'){page('Report date',`<div class="h2">Which date is this report for?</div><input type="date" id="odt" value="${o.date}" max="${today()}"><div class="xs mut" style="margin-top:8px">All Section updates posted with this date (00:00–23:59) go into the report. Needs internet.</div><div class="xs mut" id="ost" style="margin-top:8px"></div>`,foot());
   $('#ofn').onclick=async()=>{o.date=$('#odt').value||today();if(o.date>today()){toast('Date cannot be in the future');return}if(!navigator.onLine){toast('Needs internet');return}
    $('#ofn').disabled=true;$('#ost').textContent='Loading time sheet and site team…';
-   try{await sendReceive(false);const r=await api('officeGet',{},60000);o.data=r.data;const day=o.data.days[o.date];o.again=!!day;o.weather=day?day.weather:'';o.site=JSON.parse(JSON.stringify(o.data.site));
+   try{await sendReceive(false);
+    if(!(await jpGate({from:o.date,to:o.date,dept:null}))){$('#ost').textContent='Stopped – the Just Photos question was closed. Tap Next to try again.';$('#ofn').disabled=false;return}await sendReceive(false);
+    const r=await api('officeGet',{},60000);o.data=r.data;const day=o.data.days[o.date];o.again=!!day;o.weather=day?day.weather:'';o.site=JSON.parse(JSON.stringify(o.data.site));
     o.tsq=TSK.map(k=>k[0]).filter(k=>!o.data.ts[k]);o.step=o.again?'again':'weather';renderOffice()}catch(e){$('#ost').textContent='Could not load: '+e.message;$('#ofn').disabled=false}};return}
  if(o.step==='again'){const s=o.data.site;page(`Day ${dayOf(o.date,o.data.ts.moored)} · ${dmyOf(o.date)}`,`<div class="banner info">A report for ${dmyOf(o.date)} was already made by ${esc(o.data.days[o.date].by)}. The same answers will be used.</div>
   <div class="kv"><div>Weather</div><div>${esc(o.weather||'—')}</div>${SITEK.map(([k,l])=>`<div>${esc(l)}</div><div>${esc(s[k]||'—')}</div>`).join('')}${(s.other||[]).map(r=>`<div>${esc(r.d)}</div><div>${esc(r.n)}</div>`).join('')}</div>
   <div class="h2">Any changes?</div><div class="seg"><button id="agy">Yes, change</button><button id="agn" class="on">No changes</button></div>`,'');
   $('#agy').onclick=()=>{o.step='weather';renderOffice()};$('#agn').onclick=()=>{o.noSite=true;o.step=o.tsq.length?'ts':'gen';o.tsi=0;renderOffice()};return}
  if(o.step==='weather'){page('Weather',`<div class="h2">Weather – ${dmyOf(o.date)}</div><div class="s mut">Filled from the web for Zhoushan. Correct it if needed.</div><textarea id="owx" rows="2" placeholder="e.g. Intermittent rain / 10°C">${esc(o.weather)}</textarea><div class="xs mut" id="owm" style="margin-top:6px"></div><button class="ghost sm" id="owr" style="margin-top:6px">↻ Get from web again</button>`,foot());
-  const get=async()=>{$('#owm').textContent='Getting weather…';try{const w=await autoWeather(o.date);$('#owx').value=w;o.weather=w;$('#owm').textContent='From open-meteo.com (Zhoushan). You can edit it.'}catch(e){$('#owm').textContent='Could not get weather from the web – please type it.'}};
+  const get=async()=>{const wm=$('#owm'),wx=$('#owx');if(!wm)return;wm.textContent='Getting weather…';try{const w=await autoWeather(o.date);if(!wm.isConnected)return;wx.value=w;o.weather=w;wm.textContent='From open-meteo.com (Zhoushan). You can edit it.'}catch(e){if(wm.isConnected)wm.textContent='Could not get weather from the web – please type it.'}};
   if(!o.weather)get();$('#owr').onclick=get;$('#owx').oninput=e=>{o.weather=e.target.value};
   $('#ofn').onclick=()=>{o.weather=$('#owx').value.trim();if(!o.weather){toast('Please enter the weather');return}o.tsi=0;o.step=o.tsq.length?'ts':'site';renderOffice()};return}
  if(o.step==='ts'){const k=o.tsq[o.tsi],L=TSK.find(x=>x[0]===k)[1];const v=o.ts[k]||'';
@@ -1312,7 +1438,7 @@ function renderOffice(){if(!OF){go('reports');return}const o=OF;const back=()=>{
   ${r.big?`<a class="btn" href="${esc(r.url)}" target="_blank" rel="noopener" style="margin-bottom:10px">Open in Google Drive</a>`:''}
   <button id="osc" style="width:100%">💬 Send to chat</button><div class="xs mut" style="margin-top:6px">Everyone can then tap it in Chat to download it.</div>`,`<div class="foot"><button class="ghost" id="ofn" style="flex:1">Back to Reports</button></div>`);
   $('#ofn').onclick=()=>{OF=null;go('reports')};
-  $('#osc').onclick=async()=>{const e={id:'c'+uid(),kind:'chat',dept:'',perf:'',job:'',jobTitle:'',status:'',rank:S.user.rank,name:S.user.name,device:S.user.device,date:today(),time:nowTime(),ts:new Date().toISOString(),
+  $('#osc').onclick=async()=>{const e={id:'c'+uid(),kind:'chat',dept:'',perf:'',job:'',jobTitle:'',status:'',rank:urank(),name:S.user.name,device:S.user.device,date:today(),time:nowTime(),ts:new Date().toISOString(),
     text:'📄 Office daily report: '+r.name,mentions:[],files:[{fid:'r'+uid(),name:r.name,mime:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',driveId:r.driveId,size:r.size}],test:!!S.testMode,deleted:false,pending:true,updated:Date.now()};
    await saveEntry(e);sendReceive(false);$('#osc').disabled=true;$('#osc').textContent='✔ Sent to chat';toast('Report sent to chat',3000,true)};return}}
 async function openTsEdit(){if(!navigator.onLine){toast('Needs internet');return}let d;try{d=(await api('officeGet',{},60000)).data}catch(e){toast('Could not load: '+e.message);return}
@@ -1334,7 +1460,7 @@ function srCard(e){return `<div class="srr"><div class="srt"><b>${esc(e.title)}<
  ${(e.files||[]).map(f=>srFileRow(e,f)).join('')}${isChief()?`<button class="ghost sm srdel" data-srdel="${e.id}">🗑 Delete</button>`:''}</div>`}
 function bindSr(root){root.querySelectorAll('[data-srdl]').forEach(v=>v.onclick=async()=>{const e=S.entries.find(x=>x.id===v.dataset.e);const f=e&&e.files.find(x=>x.fid===v.dataset.srdl);if(!f)return;const sm=v.querySelector('small');sm.textContent='⏳ downloading…';
   const u=await fileURL(f);if(!u){sm.textContent='not downloaded – needs internet';return}const a=document.createElement('a');a.href=u;a.download=f.name||'file';document.body.appendChild(a);a.click();a.remove();sm.textContent='✔ downloaded';});
- root.querySelectorAll('[data-srdel]').forEach(b=>b.onclick=async()=>{if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to delete';return}const e=S.entries.find(x=>x.id===b.dataset.srdel);e.deleted=true;e.pending=true;e.editBy=S.user.rank+' '+S.user.name;await saveEntry(e);sendReceive(false);toast('Service report deleted');render()})}
+ root.querySelectorAll('[data-srdel]').forEach(b=>b.onclick=async()=>{if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to delete';return}const e=S.entries.find(x=>x.id===b.dataset.srdel);e.deleted=true;e.pending=true;e.editBy=urank()+' '+S.user.name;await saveEntry(e);sendReceive(false);toast('Service report deleted');render()})}
 /* list of DD jobs (add mode) or jobs with reports (view mode) */
 function renderSreports(){const all=srs();const by={};all.forEach(e=>{const k=e.job||'GEN';(by[k]=by[k]||[]).push(e)});
  if(SRP.add){let L=SRP.q?search(SRP.q,'jobs',300).map(x=>x.r):D.jobs.slice().sort((a,b)=>a.id.localeCompare(b.id));
@@ -1393,7 +1519,7 @@ function renderSrAdd(){const id=SRP.job;if(!id){go('sreports');return}
  $('#app').querySelectorAll('[data-srrm]').forEach(b=>b.onclick=async()=>{await DB.del('blobs',b.dataset.srrm);SRP.files=SRP.files.filter(f=>f.fid!==b.dataset.srrm);renderSrAdd()});
  $('#srx').onclick=async()=>{for(const f of SRP.files)await DB.del('blobs',f.fid);SRP.files=[];go('sreports')};
  $('#srsv').onclick=async()=>{const title=$('#srti').value.trim();if(!title){toast('Please write the report title');return}if(!SRP.files.length){toast('Please add at least one file');return}
-  const e={id:'s'+uid(),kind:'sreport',dept:'',perf:'',job:id==='GEN'?'':id,jobTitle:id==='GEN'?'':srJobName(id),status:'',title,text:title,rank:S.user.rank,name:S.user.name,device:S.user.device,date:today(),time:nowTime(),ts:new Date().toISOString(),
+  const e={id:'s'+uid(),kind:'sreport',dept:'',perf:'',job:id==='GEN'?'':id,jobTitle:id==='GEN'?'':srJobName(id),status:'',title,text:title,rank:urank(),name:S.user.name,device:S.user.device,date:today(),time:nowTime(),ts:new Date().toISOString(),
    files:SRP.files,test:!!S.testMode,deleted:false,pending:true,updated:Date.now()};
   try{await saveEntry(e)}catch(err){toast('Could not save on this phone: '+err.message,5000);return}
   SRP.files=[];SRP.title='';toast(navigator.onLine?'✅ Service report saved – sending…':'📱 Saved on this phone – it will be sent when internet is back',4000,true);SRP.add=false;SRP.q='';go('sreports');openSrJob(id);sendReceive('save')}}
