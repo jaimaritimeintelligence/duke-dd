@@ -225,7 +225,7 @@ async function instDiag(){const el=$('#instDiag');if(!el)return;const row=(ok,t,
  $('#dcopy').onclick=()=>{const t=rep+'\n'+el.innerText.replace('Copy this check for Chief','');try{navigator.clipboard.writeText(t);toast('Copied – paste it in WhatsApp to the Chief')}catch(e){toast('Copy not allowed on this phone')}}}
 "use strict";
 /* ================= constants ================= */
-const VERSION='2.8.0';
+const VERSION='2.8.1';
 const CFG=Object.assign({SERVER_URL:'',VESSEL:'MT Front Duke'},window.APP_CONFIG||{});
 const RANKS=[['Master','Deck'],['Chief Officer','Deck'],['Second Officer','Deck'],['Third Officer','Deck'],['Deck Cadet','Deck'],['Chief Engineer','Engine'],['Second Engineer','Engine'],['Third Engineer','Engine'],['Fourth Engineer','Engine'],['Electrical Engineer','Engine'],['ECR','Engine'],['CCR','Deck'],['Superintendent','Office'],['Yard visitor','Office']];
 const REPORT_RANKS=['Chief Engineer','Master','Chief Officer','Second Engineer','Electrical Engineer','Vessel Manager','ECR','CCR'];
@@ -805,7 +805,9 @@ function editEntry(id){const e=S.entries.find(x=>x.id===id);const E={jst:e.jst||
 /* ---------- status from timeline ---------- */
 function orderStatus(o){const u=live().filter(e=>e.kind==='spares'&&e.order===o.no).sort((a,b)=>String(a.ts).localeCompare(String(b.ts)));
  if(u.length){const l=u[u.length-1];return {txt:l.confirmed?'RECEIVED ONBOARD '+l.date+' (confirmed by Chief)':'RECEIVED ONBOARD '+l.date+' – pending Chief confirmation',src:'Ship timeline',cls:l.confirmed?'ok':'warn'}}
- const up=o.updates||[];const sw=up.filter(x=>/Swift/.test(x.src));const st=up.filter(x=>!/Swift/.test(x.src));
+ const up=o.updates||[];const pi=up.filter(x=>x.pal==='in'),pm=up.filter(x=>x.pal==='missing');const sw=up.filter(x=>/Swift/.test(x.src));const st=up.filter(x=>!/Swift/.test(x.src)&&!x.pal);
+ if(pi.length&&!o.cancelled)return {txt:(o.type==='SERVICE'?'SERVICE AT ZHOUSHAN COSCO':'TO BE DELIVERED AT ZHOUSHAN COSCO')+' – office port list, ETA 8 Dec 2026',src:pi[0].src,cls:'transit'};
+ if(pm.length&&!o.cancelled)return {txt:'NOT ON ZHOUSHAN PORT LIST (ETA 8 Dec 2026) – check with office',src:pm[0].src,cls:'bad'};
  if(sw.length&&!o.cancelled)return {txt:'IN TRANSIT – Swift consolidated delivery to Zhoushan (24 Nov)',src:sw[sw.length-1].src,cls:'transit'};
  if(st.length&&!o.cancelled)return {txt:st[st.length-1].txt+' (24 Nov)',src:st[st.length-1].src,cls:/place the order/i.test(st[st.length-1].txt)?'bad':'warn'};
  return {txt:o.status||'—',src:'PO status 12 Nov 2026',cls:recv(o.status)}}
@@ -838,8 +840,8 @@ function openJob(id){const j=J[id];if(!j)return;const st=jobState(id);const lo=D
 /* ---------- spares ---------- */
 let SF={q:'',f:''};
 function renderSpares(){let L=SF.q?search(SF.q,'orders',300).map(x=>x.r):D.orders.slice();if(SF.f)L=L.filter(o=>orderStatus(o).cls===SF.f);
- shell('Spares & requisitions',`${L.length} · PO status 12 Nov 2026 + ship updates`,`<input id="sq" placeholder="Search: vent fan, bearings, FDU-0231…" value="${esc(SF.q)}">
- <div class="seg">${[['','All'],['ok','Received'],['transit','In transit (Swift)'],['warn','Not received / pending'],['bad','Cancelled / to order']].map(([v,l])=>`<button data-sf="${v}" class="${SF.f===v?'on':''}">${l}</button>`).join('')}</div>
+ shell('Spares & requisitions',`${L.length} · PO status + Zhoushan port list 8 Dec 2026 + ship updates`,`<input id="sq" placeholder="Search: vent fan, bearings, FDU-0231…" value="${esc(SF.q)}">
+ <div class="seg">${[['','All'],['ok','Received'],['transit','For Zhoushan delivery'],['warn','Not received / pending'],['bad','Cancelled / not on port list']].map(([v,l])=>`<button data-sf="${v}" class="${SF.f===v?'on':''}">${l}</button>`).join('')}</div>
  <div class="card" style="padding:4px 14px">${L.map(o=>{const s=orderStatus(o);return `<div class="item" data-order="${esc(o.no)}" style="cursor:pointer"><span class="jid">${esc(o.no)}</span> <b>${esc(o.name)}</b><div><span class="chip ${s.cls}">${esc(s.txt)}</span><span class="xs mut">${esc(o.suppliers[0]?o.suppliers[0].name:'')}</span></div></div>`}).join('')}</div>`);
  $('#sq').oninput=e=>{SF.q=e.target.value;clearTimeout(renderSpares.t);renderSpares.t=setTimeout(()=>{renderSpares();const i=$('#sq');i.focus();i.setSelectionRange(i.value.length,i.value.length)},400)};
  $('#app').querySelectorAll('[data-sf]').forEach(b=>b.onclick=()=>{SF.f=b.dataset.sf;renderSpares()})}
