@@ -225,13 +225,13 @@ async function instDiag(){const el=$('#instDiag');if(!el)return;const row=(ok,t,
  $('#dcopy').onclick=()=>{const t=rep+'\n'+el.innerText.replace('Copy this check for Chief','');try{navigator.clipboard.writeText(t);toast('Copied – paste it in WhatsApp to the Chief')}catch(e){toast('Copy not allowed on this phone')}}}
 "use strict";
 /* ================= constants ================= */
-const VERSION='2.8.1';
+const VERSION='2.8.3';
 const CFG=Object.assign({SERVER_URL:'',VESSEL:'MT Front Duke'},window.APP_CONFIG||{});
-const RANKS=[['Master','Deck'],['Chief Officer','Deck'],['Second Officer','Deck'],['Third Officer','Deck'],['Deck Cadet','Deck'],['Chief Engineer','Engine'],['Second Engineer','Engine'],['Third Engineer','Engine'],['Fourth Engineer','Engine'],['Electrical Engineer','Engine'],['ECR','Engine'],['CCR','Deck'],['Superintendent','Office'],['Yard visitor','Office']];
-const REPORT_RANKS=['Chief Engineer','Master','Chief Officer','Second Engineer','Electrical Engineer','Vessel Manager','ECR','CCR'];
+const RANKS=[['Master','Deck'],['Chief Officer','Deck'],['Second Officer','Deck'],['Third Officer','Deck'],['Deck Cadet','Deck'],['Safety Officer','Deck'],['Chief Engineer','Engine'],['Second Engineer','Engine'],['Third Engineer','Engine'],['Fourth Engineer','Engine'],['Electrical Engineer','Engine'],['ECR','Engine'],['CCR','Deck'],['Superintendent','Office'],['Yard visitor','Office']];
+const REPORT_RANKS=['Chief Engineer','Master','Chief Officer','Second Engineer','Electrical Engineer','Vessel Manager','ECR','CCR','Safety Officer'];
 const urank=()=>S.user?(S.user.title||S.user.rank):'';
 const STATION=['ECR','CCR'];const isStation=()=>!!S.user&&STATION.includes(S.user.rank);
-const EXTRACT_RANKS=['Chief Engineer','Master','Chief Officer','Second Engineer','Electrical Engineer','Vessel Manager','ECR','CCR'];
+const EXTRACT_RANKS=['Chief Engineer','Master','Chief Officer','Second Engineer','Electrical Engineer','Vessel Manager','ECR','CCR','Safety Officer'];
 const JST={ns:['Not started',''],ip:['In progress','warn'],co:['Completed','ok'],ca:['Cancelled','bad']};
 const SUBS=['Dis-assembly in progress','Given to Yard','Received from Yard','Assembly in progress','Testing in progress','Service Engineer work in progress'];
 function stText(e){if(!e||!JST[e.jst])return '';const L=JST[e.jst][0];if(e.jst==='ip')return L+(e.sub?' – '+e.sub:'');if(e.jst==='co')return L+(e.cdate?' on '+longD(e.cdate):'');if(e.jst==='ca')return L+' – VM/Owner approval: '+(e.appr||'—');return L}
@@ -529,7 +529,7 @@ const nextOf=(u,n)=>{const s=updSteps(u);return s[s.indexOf(n)+1]},prevOf=(u,n)=
 function stepSub(n){const s=updSteps(UPD);return 'Step '+(s.indexOf(n)+1)+' of '+s.length}
 function stepsBar(n){const s=updSteps(UPD);const k=s.indexOf(n);return `<div class="steps">${s.map((x,i)=>`<i class="${i<=k?'on':''}"></i>`).join('')}</div>`}
 function renderUpdate(){const u=UPD;if(!u.step)resetUpd();
- const title=u.kind==='spares'?'Spares received':'Update';
+ const title=u.kind==='spares'?(u.svc?'Service done':'Spares received'):'Update';
  if(u.step===1){shell(title,stepSub(1),stepsBar(1)+`<div class="h2">Which department?</div><div class="choice">
   <button data-d="Deck" class="${u.dept==='Deck'?'sel':''}"><b>⚓</b><span>Deck<small>Hull, tanks, deck machinery, LSA/FFA</small></span></button>
   <button data-d="Engine" class="${u.dept==='Engine'?'sel':''}"><b>⚙️</b><span>Engine &amp; Electrical<small>Machinery, electrical, automation</small></span></button>
@@ -543,14 +543,14 @@ function renderUpdate(){const u=UPD;if(!u.step)resetUpd();
  if(u.step===3){shell(title,stepSub(3),stepsBar(3)+`<div class="h2">What happened?</div>
   <div class="s mut">Type, or tap the mic and speak. You can also use the mic on your phone keyboard.</div>
   <button class="mic" id="mic" aria-label="Speak">🎤</button><div class="xs mut" style="text-align:center" id="mst">${SR?'Tap to speak · tap again to stop':'Live voice typing not available in this browser – use the keyboard mic'}</div>
-  <textarea id="tx" placeholder="e.g. Manhole doors for cargo tanks opened">${esc(u.text)}</textarea>
+  <textarea id="tx" placeholder="e.g. Manhole doors for cargo tanks opened">${esc(u.text)}</textarea>${u.kind==='spares'?rcvFields(u.rcv,u.svc):''}
   <div class="row" style="display:flex;gap:8px;margin-top:8px"><button class="ghost sm" id="vn">🎙️ ${u.files.some(f=>f.voice)?'Voice note saved ✔ (record again)':'Keep a voice note too'}</button></div>`,{back:()=>{if(u.kind==='spares'){resetUpd();go('home');return}u.step=prevOf(u,3);renderUpdate()},foot:updFoot(true,'Next →')});
   const tx=$('#tx');tx.oninput=()=>{u.text=tx.value};let rec=null;
   $('#mic').onclick=()=>{if(rec){rec.stop();return}const base=tx.value?tx.value.trim()+' ':'';
    rec=startDictation((f,i)=>{tx.value=base+f+i;u.text=tx.value},why=>{rec=null;$('#mic').classList.remove('rec');$('#mst').textContent=why==='not-allowed'||why==='service-not-allowed'?'Microphone not allowed – use the keyboard mic':'Tap to speak · tap again to stop';u.text=tx.value});
    if(rec){$('#mic').classList.add('rec');$('#mst').textContent='Listening… tap to stop'}else toast('Use the mic on your phone keyboard')};
-  $('#vn').onclick=()=>voiceNote(u);
-  $('#ub').onclick=()=>{if(rec)rec.stop();if(u.kind==='spares'){resetUpd();go('home');return}u.step=prevOf(u,3);renderUpdate()};$('#un').onclick=()=>{if(rec)rec.stop();u.text=tx.value.trim();if(!u.text&&!u.files.some(f=>f.voice)){toast('Please type or speak the update first');return}u.step=4;renderUpdate()};return}
+  $('#vn').onclick=()=>voiceNote(u);bindRcv();
+  $('#ub').onclick=()=>{if(rec)rec.stop();if(u.kind==='spares'){resetUpd();go('home');return}u.step=prevOf(u,3);renderUpdate()};$('#un').onclick=()=>{if(rec)rec.stop();u.text=tx.value.trim();if(!u.text&&!u.files.some(f=>f.voice)){toast('Please type or speak the update first');return}if(u.kind==='spares'){const r=readRcv();if(typeof r==='string'){toast(r);return}u.rcv=r}u.step=4;renderUpdate()};return}
  if(u.step===4){const cand=suggestJobs(u);shell(title,stepSub(4),stepsBar(4)+`<div class="h2">Which spec job?</div><div class="s mut">Best matches for ${esc(u.dept)} · ${esc(u.perf)} work. Tap one, or choose General.</div>
   <input id="js" placeholder="Search job by word or number…" style="margin:10px 0">
   <div class="card" id="jl" style="padding:4px 14px">${jobChoices(cand,u)}</div>`,{back:()=>{u.step=3;renderUpdate()},foot:updFoot(true,'Next →')});
@@ -601,15 +601,15 @@ function renderUpdate(){const u=UPD;if(!u.step)resetUpd();
  if(u.step===8){const nph=u.files.filter(f=>!f.voice).length;shell(title,stepSub(8),stepsBar(8)+`<div class="h2">Check and send</div>
   <div class="card"><div class="kv"><div>Date & time</div><div>${today()} ${nowTime()}</div><div>By</div><div>${esc(urank())} – ${esc(S.user.name)}</div>
   <div>Department</div><div><span class="chip ${u.dept==='Deck'?'deck':'eng'}">${esc(u.dept)}</span></div><div>Section</div><div>${u.ssec?esc('Section '+secLabel(u.ssec)):esc(u.perf||'—')}</div>
-  <div>Spec job</div><div>${u.job?`<span class="jid">${u.job}</span> ${esc(u.jobTitle)}`:'General (no spec job)'}</div>${u.order?`<div>Requisition</div><div>${esc(u.order)}</div>`:''}
+  <div>Spec job</div><div>${u.job?`<span class="jid">${u.job}</span> ${esc(u.jobTitle)}`:'General (no spec job)'}</div>${u.order?`<div>Requisition</div><div>${esc(u.order)}${u.rcv?`<div class="s">${u.svc?(u.rcv.rpart==='part'?'Service partly done':'Service done'):(u.rcv.rpart==='part'?'Partly received':'Fully received')} at ${esc(u.rcv.rloc)} on ${esc(u.rcv.rdate)}${u.rcv.rpart==='part'?'<br>Still pending: '+esc(u.rcv.rnote):''}</div>`:''}</div>`:''}
   <div>Job status</div><div>${u.job?`<span class="chip ${JST[u.jst][1]}">${esc(stText(u))}</span>${u.stc?`<div class="s" style="white-space:pre-wrap"><b>${stLabel(u)}:</b> ${esc(u.stc)}</div>`:''}`:'General – no job status'}</div><div>Update</div><div style="white-space:pre-wrap">${esc(u.text||'(voice note only)')}</div>
   <div>Attachments</div><div>${nph} photo/file(s)${u.files.some(f=>f.voice)?' + voice note':''}${imgsOf(u).map((f,i)=>`<div class="xs">Photo ${i+1}: ${esc(f.cap||'(no name)')}</div>`).join('')}</div></div></div>
   <div class="xs mut">Saved on this phone first, then sent at the next Send / Receive.</div>`,{back:()=>{u.step=prevOf(u,8);renderUpdate()},foot:updFoot(true,'✔ Save & send')});
   $('#ub').onclick=()=>{u.step=prevOf(u,8);renderUpdate()};$('#un').onclick=async()=>{$('#un').disabled=true;
    const e={id:'e'+uid(),kind:u.kind,dept:u.dept,perf:u.perf,sec:u.kind==='update'?u.sec:'',ssec:u.kind==='update'?u.ssec:'',rank:urank(),name:S.user.name,device:S.user.device,chiefEntry:isChief(),date:today(),time:nowTime(),ts:new Date().toISOString(),
-    text:u.text,job:u.job||'',jobTitle:u.jobTitle||'',status:'',jst:u.job?u.jst:'',sub:u.job&&u.jst==='ip'?u.sub:'',stc:u.job?u.stc:'',cdate:u.job&&u.jst==='co'?u.cdate:'',appr:u.job&&u.jst==='ca'?u.appr:'',order:u.order||'',test:!!S.testMode,confirmed:u.kind==='spares'&&isChief(),files:u.files,deleted:false,pending:true,updated:Date.now()};
+    text:u.text,job:u.job||'',jobTitle:u.jobTitle||'',status:'',jst:u.job?u.jst:'',sub:u.job&&u.jst==='ip'?u.sub:'',stc:u.job?u.stc:'',cdate:u.job&&u.jst==='co'?u.cdate:'',appr:u.job&&u.jst==='ca'?u.appr:'',order:u.order||'',...(u.kind==='spares'&&u.rcv?{svc:!!u.svc,rpart:u.rcv.rpart,rnote:u.rcv.rnote,rloc:u.rcv.rloc,rdate:u.rcv.rdate}:{}),test:!!S.testMode,files:u.files,deleted:false,pending:true,updated:Date.now()};
    try{await saveEntry(e)}catch(err){toast('Could not save on this phone: '+err.message+' – phone storage may be full',6000);$('#un').disabled=false;return}
-   resetUpd();UPD.step=0;S.view='timeline';render();toast('📱 Saved on this phone – sending…');sendReceive('save')};return}}
+   const ono=u.kind==='spares'?u.order:'';resetUpd();UPD.step=0;S.view='timeline';render();toast('📱 Saved on this phone – sending…');if(ono&&O[ono])openOrder(ono,true);sendReceive('save')};return}}
 function statusProblem(u){if(!u.job)return '';if(!JST[u.jst])return 'Please choose the job status';
  if(u.jst==='ip'){if(!u.sub&&!(u.stc||'').trim())return 'Please choose the stage of work, or write the job status'}
  if(u.jst==='co'){if(!u.cdate)return 'Please choose the completion date';if(u.cdate>today())return 'Completion date cannot be in the future';if(!u.stc)return 'Please write a comment'}
@@ -765,10 +765,10 @@ function entryCard(e){const dcls=e.kind==='meeting'?'meeting':e.dept==='Deck'?'D
  const tr=e.transcript||'';const txt=e.jp&&!e.text?'📷 Just photos':e.kind==='meeting'?`🎙️ Daily meeting\n${tr?tr.slice(0,500)+(tr.length>500?'…':''):'(transcript attached as file)'}`:(e.text);
  return `<div class="entry ${dcls}"><div class="who"><b>${esc(e.time)}</b> · ${esc(e.rank)} – ${esc(e.name)} ${e.kind!=='meeting'&&e.dept?`<span class="chip ${e.dept==='Deck'?'deck':'eng'}">${esc(e.dept)}</span>`:''}${e.ssec?`<span class="chip sec">${esc(secLabel(e.ssec))}</span>`:e.perf?`<span class="chip">${esc(e.perf)}</span>`:''}</div>
  <div class="txt">${esc(txt)}</div>${e.stc?`<div class="s stc"><b>${stLabel(e)}:</b> ${esc(e.stc)}</div>`:''}
- <div>${e.job?`<span class="chip" data-job="${e.job}">${e.job} ${esc((e.jobTitle||'').slice(0,40))}</span>`:''}${e.job&&JST[e.jst]?`<span class="chip ${JST[e.jst][1]}">${esc(stText(e))}</span>`:''}${e.jp&&!e.ssec?'<span class="chip warn">🔗 not linked to a job</span>':''}${e.jp&&e.rep==='y'?'<span class="chip ok">in report</span>':''}${e.jp&&e.rep==='n'?'<span class="chip">not in report</span>':''}${e.kind==='spares'?`<span class="chip ${e.confirmed?'ok':'warn'}" data-order="${esc(e.order)}">${esc(e.order)} ${e.confirmed?'received ✔ confirmed':'received – pending Chief'}</span>`:''}
+ <div>${e.job?`<span class="chip" data-job="${e.job}">${e.job} ${esc((e.jobTitle||'').slice(0,40))}</span>`:''}${e.job&&JST[e.jst]?`<span class="chip ${JST[e.jst][1]}">${esc(stText(e))}</span>`:''}${e.jp&&!e.ssec?'<span class="chip warn">🔗 not linked to a job</span>':''}${e.jp&&e.rep==='y'?'<span class="chip ok">in report</span>':''}${e.jp&&e.rep==='n'?'<span class="chip">not in report</span>':''}${e.kind==='spares'?`<span class="chip ${e.rpart==='part'?'warn':'ok'}" data-order="${esc(e.order)}">${esc(e.order)} ${e.svc?(e.rpart==='part'?'service partly done':'service done ✔'):(e.rpart==='part'?'partly received':'received ✔')}${e.rloc?' · '+esc(e.rloc)+' · '+esc(e.rdate||e.date):''}</span>`:''}
  ${e.pending?'<span class="chip warn">📱 on phone – not sent yet</span>':'<span class="chip ok">✓ in database</span>'}${(e.files||[]).some(f=>f.upErr)?'<span class="chip warn">photo retry pending</span>':''}${e.rejected?`<span class="chip bad">${esc(e.rejected)}</span>`:''}${e.test?'<span class="chip test">TEST</span>':''}${e.kind==='meeting'&&(e.transcript||'').length>500?`<button class="ghost sm" data-full="${e.id}">Read full transcript</button>`:''}</div>
  ${miniHTML(e)}
- ${e.jp?(canLinkJP(e)||isChief()?`<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">${canLinkJP(e)?`<button class="ghost sm" data-jl="${e.id}">🔗 ${e.ssec?'Change job':'Link to job'}</button><button class="ghost sm" data-jc="${e.id}">💬 Comments</button>`:''}${isChief()?`<button class="ghost sm" data-dl="${e.id}">🗑 Delete</button>`:''}</div>`:''):canEdit(e)||(isChief()&&e.kind==='spares'&&!e.confirmed)?`<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">${canEdit(e)?`<button class="ghost sm" data-ed="${e.id}">✏️ Edit</button>`:''}${isChief()?`<button class="ghost sm" data-dl="${e.id}">🗑 Delete</button>`:''}${isChief()&&e.kind==='spares'&&!e.confirmed?`<button class="sm" data-cf="${e.id}">✔ Confirm received</button>`:''}</div>`:''}</div>`}
+ ${e.jp?(canLinkJP(e)||isChief()?`<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">${canLinkJP(e)?`<button class="ghost sm" data-jl="${e.id}">🔗 ${e.ssec?'Change job':'Link to job'}</button><button class="ghost sm" data-jc="${e.id}">💬 Comments</button>`:''}${isChief()?`<button class="ghost sm" data-dl="${e.id}">🗑 Delete</button>`:''}</div>`:''):canEdit(e)?`<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="ghost sm" data-ed="${e.id}">✏️ Edit</button>${isChief()?(e.kind==='spares'?`<button class="ghost sm" data-dl="${e.id}" data-u="1">↩ Undo received</button>`:`<button class="ghost sm" data-dl="${e.id}">🗑 Delete</button>`):''}</div>`:''}</div>`}
 function miniHTML(e){return (e.files||[]).length?`<div class="minis">${e.files.map(f=>`<figure class="mf"><div class="m" data-e="${e.id}" data-fid="${f.fid}">…</div>${f.cap?`<figcaption>${esc(f.cap)}</figcaption>`:''}</figure>`).join('')}</div>`:''}
 function renderTimeline(){let L=live();if(TF.dept==='Deck')L=L.filter(e=>e.dept==='Deck'||e.kind==='meeting');if(TF.dept==='Engine')L=L.filter(e=>e.dept==='Engine'||e.kind==='meeting');if(TF.date)L=L.filter(e=>e.date===TF.date);
  L.sort((a,b)=>String(b.ts).localeCompare(String(a.ts)));const days={};const UL=live().filter(e=>isJP(e)&&!e.ssec&&canLinkJP(e)&&(!TF.date||e.date===TF.date));const ULn=UL.reduce((a,e)=>a+(e.files||[]).filter(jpImg).length,0);L.forEach(e=>(days[e.date]=days[e.date]||[]).push(e));
@@ -779,12 +779,12 @@ function renderTimeline(){let L=live();if(TF.dept==='Deck')L=L.filter(e=>e.dept=
 function bindEntryButtons(root){root.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>editEntry(b.dataset.ed));
  root.querySelectorAll('[data-jl]').forEach(b=>b.onclick=()=>{const e=S.entries.find(x=>x.id===b.dataset.jl);if(e)jpLinker([e],()=>{closeSheet();render()})});
  root.querySelectorAll('[data-jc]').forEach(b=>b.onclick=()=>{const e=S.entries.find(x=>x.id===b.dataset.jc);if(e)jpCaps(e)});
- root.querySelectorAll('[data-dl]').forEach(b=>b.onclick=async()=>{if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to delete';return}const e=S.entries.find(x=>x.id===b.dataset.dl);e.deleted=true;e.pending=true;e.editBy=urank()+' '+S.user.name;await saveEntry(e);render();sendReceive('save')});
+ root.querySelectorAll('[data-dl]').forEach(b=>b.onclick=async()=>{if(!b.dataset.c){b.dataset.c=1;b.textContent=b.dataset.u?'Tap again to undo':'Tap again to delete';return}const e=S.entries.find(x=>x.id===b.dataset.dl);e.deleted=true;e.pending=true;e.editBy=urank()+' '+S.user.name;await saveEntry(e);render();sendReceive('save')});
  root.querySelectorAll('[data-full]').forEach(b=>b.onclick=()=>{const e=S.entries.find(x=>x.id===b.dataset.full);sheet(`<div class="h2">Daily meeting ${esc(e.date)} ${esc(e.time)}</div><pre class="scope" style="max-height:none">${esc(e.transcript)}</pre>`)});
- root.querySelectorAll('[data-cf]').forEach(b=>b.onclick=async()=>{const e=S.entries.find(x=>x.id===b.dataset.cf);e.confirmed=true;e.pending=true;e.editBy=urank()+' '+S.user.name;await saveEntry(e);toast('Confirmed ✔ – sending…');render();sendReceive('save')})}
+ }
 function editEntry(id){const e=S.entries.find(x=>x.id===id);const E={jst:e.jst||'',sub:e.sub||'',stc:e.stc||'',cdate:e.cdate||'',appr:e.appr||'',job:e.job};const ims=(e.files||[]).filter(f=>/^image\//.test(f.mime));
  const secOpts=e.kind==='update'&&e.dept?[...subsFor('1',e.dept),...subsFor('2',e.dept),['3','Contractor jobs'],['4','Class surveys']]:[];
- sheet(`<div class="h2">Edit update</div>${secOpts.length?`<label class="l">Section</label><select id="esec"><option value="">– not set –</option>${secOpts.map(([k,l])=>`<option value="${k}" ${e.ssec===k?'selected':''}>${k} ${esc(l)}</option>`).join('')}</select>`:''}<label class="l">Text</label><textarea id="etx">${esc(e.kind==='meeting'?e.transcript:e.text)}</textarea>
+ sheet(`<div class="h2">Edit update</div>${secOpts.length?`<label class="l">Section</label><select id="esec"><option value="">– not set –</option>${secOpts.map(([k,l])=>`<option value="${k}" ${e.ssec===k?'selected':''}>${k} ${esc(l)}</option>`).join('')}</select>`:''}<label class="l">Text</label><textarea id="etx">${esc(e.kind==='meeting'?e.transcript:e.text)}</textarea>${e.kind==='spares'?rcvFields(e,e.svc||isSvc(O[e.order])):''}
  ${e.kind!=='meeting'&&e.job?`<label class="l">Job status</label><select id="ejs">${Object.entries(JST).map(([k,[l]])=>`<option value="${k}" ${E.jst===k?'selected':''}>${l}</option>`).join('')}</select>
   <div id="esub"><label class="l">Stage</label><select id="esb"><option value="">– choose –</option>${SUBS.map(x=>`<option ${E.sub===x?'selected':''}>${esc(x)}</option>`).join('')}</select></div>
   <div id="ecd"><label class="l">Completed on</label><input type="date" id="ecdv" value="${esc(E.cdate||today())}" max="${today()}"></div>
@@ -792,19 +792,22 @@ function editEntry(id){const e=S.entries.find(x=>x.id===id);const E={jst:e.jst||
   <label class="l" id="estl">Comment</label><textarea id="estc">${esc(E.stc)}</textarea>`:''}
  ${ims.map((f,i)=>`<label class="l">Photo ${i+1} name</label><input data-ecap="${f.fid}" value="${esc(f.cap||'')}">`).join('')}
  <button id="esv" style="width:100%;margin-top:14px">Save change</button><div class="xs mut" style="margin-top:6px">The earlier text is kept in the history on the server.</div>`);
- const vis=()=>{if(!$('#ejs'))return;const v=$('#ejs').value;$('#esub').style.display=v==='ip'?'':'none';$('#ecd').style.display=v==='co'?'':'none';$('#eap').style.display=v==='ca'?'':'none';$('#estl').textContent=v==='ip'?'Job status (required)':v==='ca'?'Reason for cancellation (required)':v==='co'?'Comment (required)':'Comment (optional)'};
+ bindRcv();const vis=()=>{if(!$('#ejs'))return;const v=$('#ejs').value;$('#esub').style.display=v==='ip'?'':'none';$('#ecd').style.display=v==='co'?'':'none';$('#eap').style.display=v==='ca'?'':'none';$('#estl').textContent=v==='ip'?'Job status (required)':v==='ca'?'Reason for cancellation (required)':v==='co'?'Comment (required)':'Comment (optional)'};
  if($('#ejs')){if(!E.jst)$('#ejs').value='';$('#ejs').onchange=vis;vis()}
  $('#esv').onclick=async()=>{if(e.kind==='meeting')e.transcript=$('#etx').value;else{
+   const rcv=e.kind==='spares'?readRcv():null;if(typeof rcv==='string'){toast(rcv);return}
    if($('#ejs')&&$('#ejs').value){const n={job:e.job,jst:$('#ejs').value,sub:$('#esb').value,stc:$('#estc').value.trim(),cdate:$('#ecdv').value,appr:$('#eapv').value};const bad=statusProblem(n);if(bad){toast(bad);return}
     e.jst=n.jst;e.sub=n.jst==='ip'?n.sub:'';e.stc=n.stc;e.cdate=n.jst==='co'?n.cdate:'';e.appr=n.jst==='ca'?n.appr:''}
    const ims2=ims.filter(f=>true);const caps=[...document.querySelectorAll('[data-ecap]')].map(i=>[i.dataset.ecap,i.value.trim()]);const need=Math.min(2,ims2.length);
    if(caps.filter(c=>c[1]).length<need){toast(need===1?'Please name the photo':'Please name at least 2 photos');return}caps.forEach(([fid,v])=>{const f=e.files.find(x=>x.fid===fid);if(f)f.cap=v});
    if($('#esec')){const v=$('#esec').value;e.ssec=v;e.sec=v?v.split('.')[0]:'';if(v)e.perf=SECS.find(x=>x[0]===e.sec)[4]}
-   e.text=$('#etx').value}
+   if(rcv)Object.assign(e,rcv);e.text=$('#etx').value}
   e.pending=true;e.editBy=urank()+' '+S.user.name;await saveEntry(e);closeSheet();render();sendReceive('save')}}
 /* ---------- status from timeline ---------- */
 function orderStatus(o){const u=live().filter(e=>e.kind==='spares'&&e.order===o.no).sort((a,b)=>String(a.ts).localeCompare(String(b.ts)));
- if(u.length){const l=u[u.length-1];return {txt:l.confirmed?'RECEIVED ONBOARD '+l.date+' (confirmed by Chief)':'RECEIVED ONBOARD '+l.date+' – pending Chief confirmation',src:'Ship timeline',cls:l.confirmed?'ok':'warn'}}
+ if(u.length){const l=u[u.length-1],svc=l.svc||o.type==='SERVICE',d=l.rdate||l.date,at=l.rloc?' at '+l.rloc:'';
+  if(l.rpart==='part')return {txt:(svc?'SERVICE PARTLY DONE ':'PARTLY RECEIVED ')+d+at+' – still pending: '+(l.rnote||''),src:'Ship timeline',cls:'warn'};
+  return {txt:(svc&&l.rloc?'SERVICE DONE ':l.rloc?'RECEIVED ':'RECEIVED ONBOARD ')+d+at,src:'Ship timeline',cls:'ok'}}
  const up=o.updates||[];const pi=up.filter(x=>x.pal==='in'),pm=up.filter(x=>x.pal==='missing');const sw=up.filter(x=>/Swift/.test(x.src));const st=up.filter(x=>!/Swift/.test(x.src)&&!x.pal);
  if(pi.length&&!o.cancelled)return {txt:(o.type==='SERVICE'?'SERVICE AT ZHOUSHAN COSCO':'TO BE DELIVERED AT ZHOUSHAN COSCO')+' – office port list, ETA 8 Dec 2026',src:pi[0].src,cls:'transit'};
  if(pm.length&&!o.cancelled)return {txt:'NOT ON ZHOUSHAN PORT LIST (ETA 8 Dec 2026) – check with office',src:pm[0].src,cls:'bad'};
@@ -854,23 +857,51 @@ function poEvents(o){const no4=o.no.slice(0,8);const ev=[];
  (o.updates||[]).forEach(u=>ev.push({k:'sheet',date:u.date,who:'',src:u.src,text:u.txt}));
  if(o.status)ev.push({k:'sheet',date:'2026-11-12',who:'',src:'PO status sheet 12 Nov 2026',text:o.status+(o.loc?' · stowed: '+o.loc:'')+(o.onboard?' · '+o.onboard:'')});
  if(o.tm_approved)ev.push({k:'sheet',date:o.tm_approved,who:'',src:'TM Master order summary',text:'Last approved · status: '+(o.tm_status||'')});
- live().filter(e=>e.order===o.no).forEach(e=>ev.push({k:'ship',date:e.date+' '+e.time,who:e.rank+' – '+e.name,src:'Ship timeline',text:(e.text)+(e.confirmed?' (confirmed by Chief)':'')}));
+ live().filter(e=>e.order===o.no).forEach(e=>ev.push({k:'ship',date:e.date+' '+e.time,who:e.rank+' – '+e.name,src:'Ship timeline',text:e.text}));
  return ev.sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'))}
 function evHtml(ev,max){const L=max?ev.slice(-max):ev;return `<div class="tl">${L.map(e=>`<div class="ev ${e.k}"><div class="d">${esc(e.date||'date not stated')}</div><div class="w">${esc(e.who?e.who+' · ':'')}${esc(e.src)}</div><div class="x">${esc(e.text)}</div>${e.mi!=null&&e.mi>=0?`<button class="ghost sm" data-msg="${e.mi}" style="margin-top:4px">Open full mail</button>`:''}</div>`).join('')}</div>`}
 function openMsg(i){const m=D.msgs[i];if(!m)return;sheet(`<div class="xs mut">${esc(m.src)}</div><b>${esc(m.subj)}</b><div class="s" style="margin:6px 0"><b>${esc(m.frm)}</b> · ${esc(m.date||'date not stated')}</div>
  <div>${m.jobs.map(x=>`<span class="chip" data-job="${x}">${x}</span>`).join('')}${m.pos.map(x=>O[x]?`<span class="chip" data-order="${x}">${x}</span>`:`<span class="chip">${x}</span>`).join('')}</div><pre class="scope" style="max-height:none">${esc(m.text)}</pre>`)}
 document.addEventListener('click',e=>{const m=e.target.closest('[data-msg]');if(m){e.preventDefault();openMsg(+m.dataset.msg)}});
-function openOrder(no){const o=O[no];if(!o)return;PIT='';const s=orderStatus(o);const ents=live().filter(e=>e.order===no);
+function openOrder(no,offer){const o=O[no];if(!o)return;PIT='';const s=orderStatus(o);const ents=live().filter(e=>e.order===no);const svc=isSvc(o),quick=canRcv()&&s.cls!=='ok';
  sheet(`<span class="jid" style="font-size:18px">${esc(o.no)}</span><div><b>${esc(o.name)}</b></div><div style="margin:8px 0"><span class="chip ${s.cls}">${esc(s.txt)}</span><span class="xs mut">${esc(s.src)}</span></div>
+ ${offer?`<div class="banner info" id="rof">✅ ${svc?'Service done':'Receipt'} saved. Add the P.O and ${svc?'service report':'invoice'} now?<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="sm" data-ofa="P">➕ Add P.O</button><button class="sm" data-ofa="${svc?'S':'I'}">➕ Add ${svc?'service report':'Invoice'}</button><button class="ghost sm" id="ofl">Later</button></div></div>`:''}
  ${o.cancelled?'<div class="picx">⛔ Cancelled by office</div>':''}<div id="piw" data-no="${esc(o.no)}">${piTabsHtml(o)}</div>
  <div class="kv"><div>Type</div><div>${esc(o.type||'—')}</div><div>Stowed</div><div>${esc(o.loc||'—')}</div><div>Supplier</div><div>${o.suppliers.map(x=>esc(x.name)+' <span class="xs mut">('+esc(x.src)+')</span>').join('<br>')||'Not in records'}</div>
  <div>History</div><div>${(o.updates||[]).map(x=>`<div class="xs" style="margin-bottom:4px"><b>${esc(x.date)}</b> ${esc(x.txt)}<br><span class="mut">${esc(x.src)}</span></div>`).join('')}<div class="xs"><b>12 Nov</b> ${esc(o.status||'not on the DD PO sheet')}</div></div>
  <div>Notes</div><div>${o.notes.map(esc).join('<br>')||'—'}${o.notdd?'<br>Not a DD requisition':''}</div><div>For job(s)</div><div>${o.jobs.map(x=>`<span class="chip" data-job="${x.id}">${x.id}</span>`).join('')||'Not linked'}</div></div>
  <div class="h2" style="font-size:16px;margin-top:16px">History timeline (${poEvents(o).length})</div><div class="xs mut">Mails, PO sheets, delivery notes and ship updates – oldest first</div>${evHtml(poEvents(o))}
  <div style="margin-top:12px">${ents.map(entryCard).join('')}</div>
- <button style="width:100%;margin-top:12px" id="orc">📦 Mark received onboard (+ delivery note photo)</button>`);bindEntryButtons($('#sheetIn'));fillMinis($('#sheetIn'));piBind(o);
- $('#orc').onclick=()=>{closeSheet();resetUpd();UPD.kind='spares';UPD.order=o.no;UPD.dept=/-(D|DO|B)(-\d)?$/.test(o.no)?'Deck':'Engine';UPD.perf='Ship Staff';UPD.text='Received onboard: '+o.no+' '+o.name;
+ ${quick?`<button style="width:100%;margin-top:12px" id="orq">${svc?'🛠 Mark service done – where &amp; when':'✅ Mark as received – where &amp; when'}</button>`:''}
+ ${canRcv()?`<button class="${quick?'ghost':''}" style="width:100%;margin-top:${quick?8:12}px" id="orc">${svc?'🛠 Service done (+ photos / service sheet)':'📦 Mark received onboard (+ delivery note photo)'}</button>`:''}`);bindEntryButtons($('#sheetIn'));fillMinis($('#sheetIn'));piBind(o);
+ if(offer){$('#ofl').onclick=()=>$('#rof').remove();$('#rof').querySelectorAll('[data-ofa]').forEach(b=>b.onclick=()=>{const k=b.dataset.ofa;if(k==='S'){srFromOrder(o);return}const i=$('#pifile');i.onchange=()=>piAdd(o,k,i);i.click()})}
+ if($('#orq'))$('#orq').onclick=()=>rcvSheet(o.no);
+ if($('#orc'))$('#orc').onclick=()=>{closeSheet();resetUpd();UPD.kind='spares';UPD.svc=svc;UPD.order=o.no;UPD.dept=ordDept(o);UPD.perf=svc?'Service Engineer':'Ship Staff';UPD.text=(svc?'Service done: ':'Received onboard: ')+o.no+' '+o.name;
   const lj=o.jobs[0];if(lj&&J[lj.id]){UPD.job=lj.id;UPD.jobTitle=J[lj.id].title}UPD.step=3;navPush();S.view='update';render()}}
+/* ---------- requisition received / service done: where, when, full or part (no Chief confirmation) ---------- */
+const RCV_LOC='Zhoushan, COSCO Shipyard';
+const isSvc=o=>!!o&&o.type==='SERVICE';
+const ordDept=o=>/-(D|DO|B)(-\d)?$/.test(o.no)?'Deck':'Engine';
+function canRcv(){return !!S.user&&S.user.rank!=='Guest'&&['chief','master','crew'].includes(role())&&deptOf(S.user.rank)!=='Office'}
+function rcvFields(r,svc){r=r||{};const p=r.rpart==='part';return `<div class="seg" id="rpt" style="margin-top:10px"><button data-rp="full" class="${p?'':'on'}">${svc?'Completed':'Fully received'}</button><button data-rp="part" class="${p?'on':''}">${svc?'Partly done':'Partly received'}</button></div>
+ <div id="rpw" style="${p?'':'display:none'}"><label class="l">What is still pending? <span class="req">required</span></label><textarea id="rpn" placeholder="e.g. 2 of 4 bearings received, gaskets to follow">${esc(r.rnote||'')}</textarea></div>
+ <label class="l">${svc?'Where was the service done?':'Where received?'}</label><input id="rlo" value="${esc(r.rloc==null?RCV_LOC:r.rloc)}">
+ <label class="l">${svc?'Date done':'Date received'}</label><input type="date" id="rdt" value="${esc(r.rdate||today())}" max="${today()}">`}
+function bindRcv(){const t=$('#rpt');if(!t)return;t.querySelectorAll('[data-rp]').forEach(b=>b.onclick=()=>{t.querySelectorAll('[data-rp]').forEach(x=>x.classList.toggle('on',x===b));$('#rpw').style.display=b.dataset.rp==='part'?'':'none'})}
+function readRcv(){const p=$('#rpt .on');const r={rpart:p&&p.dataset.rp==='part'?'part':'full',rnote:$('#rpn').value.trim(),rloc:$('#rlo').value.trim(),rdate:$('#rdt').value};if(r.rpart==='full')r.rnote='';
+ if(r.rpart==='part'&&!r.rnote)return 'Please write what is still pending';if(!r.rloc)return 'Please write where';if(!r.rdate)return 'Please choose the date';if(r.rdate>today())return 'Date cannot be in the future';return r}
+const rcvText=(o,r,svc)=>(svc?(r.rpart==='part'?'Service partly done':'Service done'):(r.rpart==='part'?'Partly received':'Received'))+' at '+r.rloc+' on '+r.rdate+': '+o.no+' '+o.name+(r.rpart==='part'?' – still pending: '+r.rnote:'');
+function rcvSheet(no){const o=O[no];if(!o||!canRcv())return;const svc=isSvc(o);
+ sheet(`<div class="h2">${svc?'🛠 Mark service done':'✅ Mark as received'}</div><div><span class="jid">${esc(o.no)}</span> ${esc(o.name)}</div>${rcvFields({},svc)}
+ <button id="rsv" style="width:100%;margin-top:14px">✔ Save</button><div class="xs mut" style="margin-top:6px">No photo needed. The P.O and ${svc?'service report':'invoice'} can be added now or later.</div>`);bindRcv();
+ SHC=()=>openOrder(no);
+ $('#rsv').onclick=async()=>{const r=readRcv();if(typeof r==='string'){toast(r);return}$('#rsv').disabled=true;const lj=o.jobs[0]&&J[o.jobs[0].id]?o.jobs[0].id:'';
+  const e={id:'e'+uid(),kind:'spares',dept:ordDept(o),perf:svc?'Service Engineer':'Ship Staff',sec:'',ssec:'',rank:urank(),name:S.user.name,device:S.user.device,chiefEntry:isChief(),date:today(),time:nowTime(),ts:new Date().toISOString(),
+   text:rcvText(o,r,svc),job:lj,jobTitle:lj?J[lj].title:'',status:'',jst:'',sub:'',stc:'',cdate:'',appr:'',order:o.no,svc,rpart:r.rpart,rnote:r.rnote,rloc:r.rloc,rdate:r.rdate,test:!!S.testMode,files:[],deleted:false,pending:true,updated:Date.now()};
+  try{await saveEntry(e)}catch(err){toast('Could not save on this phone: '+err.message,5000);$('#rsv').disabled=false;return}
+  SHC=null;toast(navigator.onLine?'✅ Saved – sending…':'📱 Saved on this phone – it will be sent when internet is back',3500,true);openOrder(no,true);sendReceive('save')}}
+function srFromOrder(o){closeSheet();SRP.job=o.jobs[0]&&J[o.jobs[0].id]?o.jobs[0].id:'GEN';SRP.order=o.no;SRP.title='Service report – '+o.no;SRP.files=[];go('sradd')}
+const srOrd=o=>srs().filter(e=>e.order===o.no);
 /* ---------- P.O / Invoice tabs (files in Drive › PO and › INVOICES + files added in the app) ---------- */
 let PI=null,PIT='';const PIMAX=DOCMAX;
 const pkey=s=>{const m=/FDU-(\d{4})-\d{4}-[A-Z]+(-\d)?/i.exec(String(s||''));return m?m[1]+(m[2]||''):''};
@@ -893,11 +924,12 @@ function piDocs(o,k){const key=pkey(o.no),out=[],seen=new Set();
  return out.sort((a,b)=>b.t-a.t)}
 const piNeedInv=o=>o.type!=='SERVICE';
 const piRcv=o=>{const t=orderStatus(o).txt;return /RECEIVED/i.test(t)&&!/NOT RECEIVED/i.test(t)};
-function piTabsHtml(o){const np=piDocs(o,'P').length,ni=piDocs(o,'I').length,inv=piNeedInv(o);const ld=!!(PI&&PI.time);const lab=n=>n?`(${n})`:ld?'(Nil avbl)':'(…)';const im=ld&&!ni&&!o.cancelled&&piRcv(o);
- return `<div class="atabs pitabs${inv?'':' one'}" id="pitabs"><button class="t-c${np||!ld?'':' miss'}${PIT==='P'?' on':''}" data-pit="P">📄 P.O <i>${lab(np)}</i></button>${inv?`<button class="t-s${im?' miss':''}${PIT==='I'?' on':''}" data-pit="I">🧾 Invoice <i>${lab(ni)}</i></button>`:''}</div>
- <div class="apane ${PIT==='I'?'t-s':'t-c'}" id="pipane">${PIT&&(PIT==='P'||inv)?piPane(o,PIT):''}</div>
- ${PIT&&(PIT==='P'||inv)?'':`<div class="atabs pitabs${inv?'':' one'}" style="margin-top:8px"><button class="t-c" data-piadd="P">➕ Add P.O</button>${inv?'<button class="t-s" data-piadd="I">➕ Add Invoice</button>':''}</div>`}<input type="file" id="pifile" accept="application/pdf,image/*" multiple hidden>${inv?'':'<div class="xs mut">Service requisition – P.O only, no invoice needed</div>'}`}
-function piPane(o,k){const L=piDocs(o,k),nm=k==='P'?'P.O':'Invoice';
+function piTabsHtml(o){const np=piDocs(o,'P').length,ni=piDocs(o,'I').length,inv=piNeedInv(o),ns=inv?0:srOrd(o).length;const ld=!!(PI&&PI.time);const lab=n=>n?`(${n})`:ld?'(Nil avbl)':'(…)';const im=ld&&!ni&&!o.cancelled&&piRcv(o);const K2=inv?'I':'S';
+ return `<div class="atabs pitabs" id="pitabs"><button class="t-c${np||!ld?'':' miss'}${PIT==='P'?' on':''}" data-pit="P">📄 P.O <i>${lab(np)}</i></button>${inv?`<button class="t-s${im?' miss':''}${PIT==='I'?' on':''}" data-pit="I">🧾 Invoice <i>${lab(ni)}</i></button>`:`<button class="t-s${PIT==='S'?' on':''}" data-pit="S">📑 Service report <i>(${ns||'Nil'})</i></button>`}</div>
+ <div class="apane ${PIT&&PIT!=='P'?'t-s':'t-c'}" id="pipane">${PIT?piPane(o,PIT):''}</div>
+ ${PIT?'':`<div class="atabs pitabs" style="margin-top:8px"><button class="t-c" data-piadd="P">➕ Add P.O</button><button class="t-s" data-piadd="${K2}">➕ Add ${inv?'Invoice':'service report'}</button></div>`}<input type="file" id="pifile" accept="application/pdf,image/*" multiple hidden>${inv?'':'<div class="xs mut">Service requisition – P.O and service engineer\'s reports, no invoice needed</div>'}`}
+function piPane(o,k){if(k==='S'){const L=srOrd(o);return `${L.map(srCard).join('')||'<div class="s mut" style="padding:4px 2px">No service report added for this requisition yet.</div>'}<button class="ghost" style="width:100%;margin-top:8px" data-piadd="S">➕ Add service report</button><div class="xs mut" style="margin-top:6px">Also listed under Service reports for job ${esc(o.jobs[0]&&J[o.jobs[0].id]?o.jobs[0].id:'General')}</div>`}
+ const L=piDocs(o,k),nm=k==='P'?'P.O':'Invoice';
  const empty=k==='I'&&o.cancelled?'Cancelled by office – no invoice expected.':k==='I'&&!piRcv(o)?'No invoice yet – spares not received yet. Add it when it comes.':k==='I'?'Spares received but invoice missing – please add it.':`No ${nm} in the folder yet.`;
  return `${L.map(d=>`<div class="srf" data-pif="${esc(d.f.fid)}"><b>${/^image\//.test(d.f.mime)?'🖼️':'📕'}</b><span>${esc(d.f.name)}<small>${fmtMB(d.f.size)}${d.t?' · '+esc(longD(ymdL(d.t))):''}${d.by?' · added by '+esc(d.by):''}${d.pend?' · 🕓 waiting to send':''} · <em class="pist">tap to open</em></small></span></div>`).join('')||`<div class="s mut" style="padding:4px 2px">${esc(empty)}</div>`}
  <button class="ghost" style="width:100%;margin-top:8px" data-piadd="${k}">➕ Add ${nm}</button>
@@ -906,8 +938,8 @@ function piRedraw(o){const w=$("#piw");if(!w||w.dataset.no!==o.no||!$('#sheet').
 async function piBind(o,noFetch){await piLoad();if(!$('#pitabs'))return;
  if(!noFetch){piRedraw(o);if(Date.now()-(PI.time||0)>5*60*1000)piRefresh().then(ok=>{if(ok)piRedraw(o)});return}
  $('#pitabs').querySelectorAll('[data-pit]').forEach(b=>b.onclick=()=>{PIT=PIT===b.dataset.pit?'':b.dataset.pit;piRedraw(o)});
- $('#piw').querySelectorAll('[data-piadd]').forEach(b=>b.onclick=()=>{const i=$('#pifile');i.onchange=()=>piAdd(o,b.dataset.piadd,i);i.click()});
- const pane=$('#pipane');if(!pane||!PIT)return;
+ $('#piw').querySelectorAll('[data-piadd]').forEach(b=>b.onclick=()=>{if(b.dataset.piadd==='S'){srFromOrder(o);return}const i=$('#pifile');i.onchange=()=>piAdd(o,b.dataset.piadd,i);i.click()});
+ const pane=$('#pipane');if(!pane||!PIT)return;if(PIT==='S'){bindSr(pane);return}
  pane.querySelectorAll('[data-pif]').forEach(async v=>{const d=piDocs(o,PIT).find(x=>x.f.fid===v.dataset.pif);if(!d)return;const st=v.querySelector('.pist');
   try{if(await DB.get('blobs',d.f.fid))st.textContent='✔ on this phone – tap to open'}catch(e){}
   v.onclick=async()=>{st.textContent='⏳ opening…';const u=await fileURL(d.f);if(!u){st.textContent='needs internet to open the first time';return}st.textContent='✔ on this phone – tap to open';
@@ -939,7 +971,7 @@ function renderAsk(){shell('Ask me anything','DD spec jobs · answers only from 
 function ajClick(e){const t=e.target.closest('[data-tab]');if(!t)return;const card=t.closest('.aj');const id=card.dataset.id,tab=t.dataset.tab;const pane=card.querySelector('.apane');
   const was=card.dataset.open===tab;card.querySelectorAll('[data-tab]').forEach(b=>b.classList.remove('on'));
   if(was){card.dataset.open='';pane.className='apane';pane.innerHTML='';return}
-  card.dataset.open=tab;t.classList.add('on');pane.className='apane t-'+tab;pane.innerHTML=tabHTML(id,tab);bindEntryButtons(pane);fillMinis(pane);bindSr(pane);pane.querySelectorAll('[data-sradd]').forEach(b=>b.onclick=()=>{closeSheet();SRP.job=b.dataset.sradd;SRP.title='';SRP.files=[];go('sradd')})}
+  card.dataset.open=tab;t.classList.add('on');pane.className='apane t-'+tab;pane.innerHTML=tabHTML(id,tab);bindEntryButtons(pane);fillMinis(pane);bindSr(pane);pane.querySelectorAll('[data-sradd]').forEach(b=>b.onclick=()=>{closeSheet();SRP.job=b.dataset.sradd;SRP.order='';SRP.title='';SRP.files=[];go('sradd')})}
 function updBlock(e){return `<div class="aupd"><div class="d">${esc(longD(e.date))} · ${esc(e.rank)}${e.test?' <span class="chip test">TEST</span>':''}</div>${e.job&&JST[e.jst]?`<div><span class="chip ${JST[e.jst][1]}">${esc(stText(e))}</span></div>`:''}<div class="mt">${esc(e.text||'')}</div>${e.stc?`<div class="s stc"><b>${stLabel(e)}:</b> ${esc(e.stc)}</div>`:''}
    ${miniHTML(e)}</div>`}
 function askBlock(c,ci){const L=c.jobs.slice(0,c.show);const RQ=(c.reqs||[]).filter(n=>O[n]);
@@ -1280,7 +1312,7 @@ function openIcon(){
    downloadBlob(makeZip(files),'FrontDuke_App_Icons.zip');$('#icm').insertAdjacentHTML('afterbegin','<b style="color:var(--ok)">✔ FrontDuke_App_Icons.zip downloaded.</b><br>')}
   catch(e){toast('Could not create icons: '+e.message)}b.disabled=false;b.textContent='⬇ Create icon files (zip)'}}
 /* ================= chat (one group for everyone) ================= */
-const MENTION_RANKS=['Master','Chief Officer','Second Officer','Third Officer','Deck Cadet','Chief Engineer','Second Engineer','Third Engineer','Fourth Engineer','Electrical Engineer'];
+const MENTION_RANKS=['Master','Chief Officer','Second Officer','Third Officer','Deck Cadet','Safety Officer','Chief Engineer','Second Engineer','Third Engineer','Fourth Engineer','Electrical Engineer'];
 const NOCHAT=['Vessel Manager','Superintendent'];const noChat=()=>!!S.user&&NOCHAT.includes(S.user.rank);
 const DOCRE=/\.(pdf|docx?)$/i;const docMime=n=>/\.pdf$/i.test(n)?'application/pdf':/\.docx$/i.test(n)?'application/vnd.openxmlformats-officedocument.wordprocessingml.document':'application/msword';
 let CH={show:150,att:[],draft:'',delArm:'',delOpen:''};
@@ -1451,7 +1483,8 @@ function othHTML(){return (OF.site.other||[]).map((r,i)=>`<div class="othr" styl
 function readOth(){const L=[];document.querySelectorAll('#oth .othr').forEach(r=>{const d=r.querySelector('[data-od]').value.trim(),n=r.querySelector('[data-on]').value.trim();if(d||n)L.push({d:d||'Other',n})});OF.site.other=L}
 function bindOth(){const b=()=>{$('#oth').innerHTML=othHTML();bindOth()};$('#oadd').onclick=()=>{readOth();OF.site.other.push({d:'',n:''});b()};document.querySelectorAll('[data-orm]').forEach(x=>x.onclick=()=>{readOth();OF.site.other.splice(+x.dataset.orm,1);b()})}
 /* ================= service reports (documents under DD jobs) ================= */
-let SRP={q:'',add:false,job:null,title:'',files:[],sel:{},from:'',to:'',show:40};
+let SRP={q:'',add:false,job:null,order:'',title:'',files:[],sel:{},from:'',to:'',show:40};
+function srBack(){if(SRP.order){const no=SRP.order;SRP.order='';go('spares');openOrder(no);PIT='S';return true}return false}
 const SRMAX=DOCMAX;
 const srs=()=>S.entries.filter(e=>e.kind==='sreport'&&!e.deleted).sort((a,b)=>String(b.ts).localeCompare(String(a.ts)));
 const srOf=id=>srs().filter(e=>(e.job||'GEN')===id);
@@ -1503,15 +1536,15 @@ function openSrJob(id){const L=srOf(id);const j=J[id];
  sheet(`<div>${id==='GEN'?'<b style="font-size:18px">📁 General – no DD job</b>':`<span class="jid" style="font-size:19px">${id}</span> <b style="font-size:18px">${esc(j.title)}</b><div class="xs mut">${esc(j.dept)} · ${esc(j.perf)}</div>`}</div>
  <button id="srnew" style="width:100%;margin:12px 0">➕ Add report</button>
  ${L.length?L.map(srCard).join(''):'<div class="s mut">No service reports for this job yet.</div>'}`);
- bindSr($('#sheetIn'));$('#srnew').onclick=()=>{closeSheet();SRP.job=id;SRP.title='';SRP.files=[];go('sradd')}}
+ bindSr($('#sheetIn'));$('#srnew').onclick=()=>{closeSheet();SRP.job=id;SRP.order='';SRP.title='';SRP.files=[];go('sradd')}}
 function renderSrAdd(){const id=SRP.job;if(!id){go('sreports');return}
- shell('Add report',id==='GEN'?'General – no DD job':id+' '+srJobName(id),`<div class="card"><div>${id==='GEN'?'<b>📁 General – no DD job</b>':`<span class="jid">${id}</span> <b>${esc(srJobName(id))}</b>`}</div>
+ shell('Add report',id==='GEN'?'General – no DD job':id+' '+srJobName(id),`<div class="card"><div>${id==='GEN'?'<b>📁 General – no DD job</b>':`<span class="jid">${id}</span> <b>${esc(srJobName(id))}</b>`}</div>${SRP.order?`<div class="s" style="margin-top:4px">For requisition <span class="jid">${esc(SRP.order)}</span></div>`:''}
  <label class="l">Report title <span class="req">required</span></label><input id="srti" value="${esc(SRP.title)}" placeholder="e.g. Everllence ME service report">
  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px"><button class="ghost" id="srcam">📷 Take photo</button><button class="ghost" id="srfile">📁 Choose files</button></div>
  <div class="xs mut" style="margin-top:6px">Any file type – PDF, photos, Word, Excel… Up to 10 MB per file. Photos are kept in original quality.</div>
  <div id="srlist" style="margin-top:10px">${SRP.files.map(f=>`<div class="srf"><b>${/^image\//.test(f.mime)?'🖼️':/pdf/.test(f.mime)?'📕':'📄'}</b><span>${esc(f.name)}<small>${fmtMB(f.size)}</small></span><button class="ghost sm" data-srrm="${f.fid}">✕</button></div>`).join('')||'<div class="xs mut">No files added yet.</div>'}</div></div>
  <input type="file" id="srIc" accept="image/*" capture="environment" class="hidden"><input type="file" id="srIf" multiple class="hidden">`,
- {back:()=>{go('sreports')},foot:`<div class="foot"><button class="ghost" id="srx" style="flex:1">Cancel</button><button id="srsv" style="flex:2">✔ Save report</button></div>`});
+ {back:()=>{if(!srBack())go('sreports')},foot:`<div class="foot"><button class="ghost" id="srx" style="flex:1">Cancel</button><button id="srsv" style="flex:2">✔ Save report</button></div>`});
  $('#srti').oninput=e=>{SRP.title=e.target.value};
  const add=async inp=>{for(const f0 of [...inp.files]){let f=f0;if(isPhoto(f0)&&f0.size>MAX5){f=await fit5(f0);if(!f){toast(`${f0.name} – photo could not be made under 5 MB, skipped`,5000);continue}toast('Photo made smaller to fit 5 MB',2500)}
    else if(f.size>SRMAX){toast(`${f.name} is ${fmtMB(f.size)} – maximum is 20 MB per file`,5000);continue}
@@ -1519,12 +1552,12 @@ function renderSrAdd(){const id=SRP.job;if(!id){go('sreports');return}
    SRP.files.push({fid,name,mime:f.type||'application/octet-stream',size:f.size})}inp.value='';renderSrAdd()};
  $('#srcam').onclick=()=>{const i=$('#srIc');i.onchange=()=>add(i);i.click()};$('#srfile').onclick=()=>{const i=$('#srIf');i.onchange=()=>add(i);i.click()};
  $('#app').querySelectorAll('[data-srrm]').forEach(b=>b.onclick=async()=>{await DB.del('blobs',b.dataset.srrm);SRP.files=SRP.files.filter(f=>f.fid!==b.dataset.srrm);renderSrAdd()});
- $('#srx').onclick=async()=>{for(const f of SRP.files)await DB.del('blobs',f.fid);SRP.files=[];go('sreports')};
+ $('#srx').onclick=async()=>{for(const f of SRP.files)await DB.del('blobs',f.fid);SRP.files=[];if(!srBack())go('sreports')};
  $('#srsv').onclick=async()=>{const title=$('#srti').value.trim();if(!title){toast('Please write the report title');return}if(!SRP.files.length){toast('Please add at least one file');return}
-  const e={id:'s'+uid(),kind:'sreport',dept:'',perf:'',job:id==='GEN'?'':id,jobTitle:id==='GEN'?'':srJobName(id),status:'',title,text:title,rank:urank(),name:S.user.name,device:S.user.device,date:today(),time:nowTime(),ts:new Date().toISOString(),
+  const e={id:'s'+uid(),kind:'sreport',dept:'',perf:'',job:id==='GEN'?'':id,jobTitle:id==='GEN'?'':srJobName(id),status:'',title,text:title,order:SRP.order||'',rank:urank(),name:S.user.name,device:S.user.device,date:today(),time:nowTime(),ts:new Date().toISOString(),
    files:SRP.files,test:!!S.testMode,deleted:false,pending:true,updated:Date.now()};
   try{await saveEntry(e)}catch(err){toast('Could not save on this phone: '+err.message,5000);return}
-  SRP.files=[];SRP.title='';toast(navigator.onLine?'✅ Service report saved – sending…':'📱 Saved on this phone – it will be sent when internet is back',4000,true);SRP.add=false;SRP.q='';go('sreports');openSrJob(id);sendReceive('save')}}
+  SRP.files=[];SRP.title='';toast(navigator.onLine?'✅ Service report saved – sending…':'📱 Saved on this phone – it will be sent when internet is back',4000,true);SRP.add=false;SRP.q='';if(!srBack()){go('sreports');openSrJob(id)}sendReceive('save')}}
 /* ================= boot ================= */
 let SWREG=null;
 async function boot(){try{await loadState()}catch(e){$('#app').innerHTML='<div style="padding:20px">This browser blocks offline storage (private mode?). Open the app in normal Safari/Chrome.</div>';return}
