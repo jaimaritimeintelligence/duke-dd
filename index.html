@@ -108,7 +108,7 @@ a.btn{display:block;text-align:center;text-decoration:none;border-radius:12px;pa
 .bigbtn .ic{font-size:30px}.bigbtn small{display:block;font-weight:400;font-size:12.5px;opacity:.85}
 .bigbtn.ask{background:linear-gradient(150deg,#123a5c,#1f7ab8)}.bigbtn.upd{background:linear-gradient(150deg,#b44c12,#e07a2c)}
 .bigbtn.jp{grid-column:1/-1;min-height:0;flex-direction:row;align-items:center;justify-content:flex-start;gap:14px;padding:13px 16px;background:linear-gradient(150deg,#1f6e43,#2f9d63)}
-.bigbtn.jp .ic{font-size:28px}
+.bigbtn.jp .ic{font-size:28px}.jprow{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:12px}.jprow .bigbtn.jp{grid-column:auto;font-size:16px;padding:12px 12px;gap:10px}.bigbtn.mtr{background:linear-gradient(150deg,#8a5a00,#c98a12)}
 .foot2{display:flex;gap:10px;margin-top:14px;position:sticky;bottom:-1px;background:var(--card);padding:10px 0 4px}.foot2 button{flex:1}
 .jpg{border-top:1px solid var(--line);padding:10px 0}.jpg:first-of-type{border-top:0}
 .jpgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
@@ -127,6 +127,10 @@ nav button{flex:1;background:none;color:var(--mut);border-radius:0;padding:8px 0
 nav button b{display:block;font-size:21px;line-height:1.25}nav button.on{color:var(--sea)}
 .h2{font-size:20px;font-weight:700;margin:4px 0 12px}
 .mut{color:var(--mut)}.s{font-size:13.5px}.xs{font-size:12px}
+.stgnav{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}.stg{scroll-margin-top:90px;font-weight:800;font-size:15px;margin:14px 0 6px;padding:6px 10px;border-radius:10px;background:var(--card2,rgba(127,127,127,.12))}.stg i{font-style:normal;font-weight:600;opacity:.75}
+.recbox{margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--warnb);color:var(--warn);font-size:15px}.recdot{display:inline-block;width:11px;height:11px;border-radius:50%;background:#d92d20;margin-right:6px;animation:rp 1s infinite}@keyframes rp{50%{opacity:.25}}
+.mau{margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--card2,rgba(127,127,127,.08))}
+.closeh{background:var(--warnb);color:var(--warn);border-radius:10px;padding:6px 10px;margin:6px 0;font-size:13px;font-weight:600}
 .chip{display:inline-block;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600;background:var(--chip);margin:2px 4px 2px 0}
 .chip.ok{background:var(--okb);color:var(--ok)}.chip.warn{background:var(--warnb);color:var(--warn)}.chip.bad{background:var(--badb);color:var(--bad)}
 .chip.deck{background:#e3f0fb;color:var(--deck)}.chip.eng{background:#fbeadf;color:var(--eng)}
@@ -225,7 +229,7 @@ async function instDiag(){const el=$('#instDiag');if(!el)return;const row=(ok,t,
  $('#dcopy').onclick=()=>{const t=rep+'\n'+el.innerText.replace('Copy this check for Chief','');try{navigator.clipboard.writeText(t);toast('Copied – paste it in WhatsApp to the Chief')}catch(e){toast('Copy not allowed on this phone')}}}
 "use strict";
 /* ================= constants ================= */
-const VERSION='2.8.3';
+const VERSION='2.8.4';
 const CFG=Object.assign({SERVER_URL:'',VESSEL:'MT Front Duke'},window.APP_CONFIG||{});
 const RANKS=[['Master','Deck'],['Chief Officer','Deck'],['Second Officer','Deck'],['Third Officer','Deck'],['Deck Cadet','Deck'],['Safety Officer','Deck'],['Chief Engineer','Engine'],['Second Engineer','Engine'],['Third Engineer','Engine'],['Fourth Engineer','Engine'],['Electrical Engineer','Engine'],['ECR','Engine'],['CCR','Deck'],['Superintendent','Office'],['Yard visitor','Office']];
 const REPORT_RANKS=['Chief Engineer','Master','Chief Officer','Second Engineer','Electrical Engineer','Vessel Manager','ECR','CCR','Safety Officer'];
@@ -274,38 +278,257 @@ function rebuildEntryIdx(){if(!IDX)return;IDX.entries=live().map(e=>({r:e,f:[[no
 const live=()=>S.entries.filter(e=>!e.deleted&&e.kind!=='chat'&&e.kind!=='sreport'&&e.kind!=='podoc');
 const pending=()=>S.entries.filter(e=>e.pending).length+0;
 /* ================= search engine (records) ================= */
+/* v2.8.4 search: marine short forms (first term of each group = full name) + closest matches (spelling mistakes, part words) */
 const GROUPS=[
-['main engine','m/e','me ','m.e','w7x82','w-7x','propulsion engine','main eng'],['aux engine','auxiliary engine','a/e','ae ','generator engine','diesel generator','d/g','dg ','g/e','ge ','himsen','genset'],
-['fuel oil','f.o','fo ','fuel pump','fuel'],['lube oil','lub oil','l.o','lo ','lubricating'],['sea water','s.w','sw ','seawater'],['fresh water','f.w','fw '],
-['overboard','ovb','o/b','ship side valve','sea chest','sea valve'],['pipe','pipes','piping','pipeline','pipe line','pipelines','spool piece'],
-['fabricat','fabrication','fabricate','crop','insert','doubler','steel renewal','new frame','bracket','railing'],['vent fan','ventilation','ventilator','e/r fan','er fan','e/r vent'],['engine room','e/r','er ','e.r'],['blower','blowers'],
-['turbocharger','t/c','tc ','turbo'],['egcs','scrubber','exhaust gas cleaning'],['bwts','ballast water treatment','nk-o3','nko3'],['iccp','impressed current','anode'],
-['inert gas','igs','ig fan','ig blower','i.g'],['copt','cargo oil pump turbine','cargo pump turbine'],['cargo oil pump','cop '],['purifier','separator','alfa laval'],
-['compressor','air compressor'],['bearing','bearings','mearing'],['motor','motors','electric motor','electro motor'],['valve','valves'],['cooler','coolers','heat exchanger'],
-['boiler','donkey','economizer','egb','exhaust gas boiler'],['incinerator','refractory'],['sewage','stp','grey water','gray water','black water'],['ows','oily water separator','odme'],
-['fwg','fresh water generator','evaporator'],['air condition','a/c','ac plant','aircon','ahu','hvac'],['provision','reefer','refrigeration'],['steering','steering gear','rudder'],
-['stern tube','sterntube','tail shaft','tailshaft','propeller shaft','shaft seal'],['propeller','pbcf'],['paint','coating','blasting','hull treatment'],['tank','tanks','cot','wbt'],
-['crane','cranes','hose handling'],['windlass','mooring winch','mooring','bollard'],['lifeboat','davit','rescue boat','lsa'],['co2','fire extinguishing'],['fire pump','fire & g.s','fire and gs','fire main'],
-['switchboard','msb','esb','breaker','acb'],['alternator','generator','avr','diode'],['vfd','frequency drive','inverter','frese','fuel save','fuelsave'],['gasket','gaskets','o-ring','o ring'],
-['hydraulic','hpu','servo oil','hydraulics'],['crankcase','crank case'],['ecdis','radar','gmdss','echo sounder','speed log','speedlog'],['gas detection','fgds','gas sampling'],['governor','woodward'],
-['accumulator'],['quick closing','qcv'],['staging','scaffolding'],['thickness','gauging','utm'],['class','surveyor','dnv'],['spares','spare','parts','requisition','reqn','po ','order','supplied'],
-['received','arrived','landed'],['air cooler','charge air cooler','scavenge air cooler']];
+// ---- engines and main machinery
+['main engine','m/e','me ','m.e','w7x82','w-7x','propulsion engine','main eng','wingd','m.eng'],
+['aux engine','auxiliary engine','a/e','ae ','a.e','aux eng','aux. engine','generator engine','diesel generator','d/g','dg ','g/e','ge ','himsen','genset','gen set'],
+['emergency generator','emergency diesel generator','emcy gen','emergency gen','em gen','emg gen','edg','e/g'],
+['turbocharger','t/c','tc ','turbo','turbo charger'],
+['air cooler','charge air cooler','scavenge air cooler','scav air cooler','aircooler','sac '],
+['scavenge','scav','scavenging','scav air','scavenge air'],
+['governor','woodward','gov ','ug-25','ug25'],
+['injection control unit','icu','i.c.u'],
+['engine control system','wecs','ecs','e.c.s','wecs-9520','wecs 9520'],
+['oil mist detector','omd','o.m.d','oil mist'],
+['crankcase','crank case','c/case'],
+['exhaust','exh','exh.','exhaust gas'],
+['exhaust valve','exh valve','exh v/v','exhaust v/v','exh. valve'],
+['fuel valve','fuel injector','injector','injection valve','f/v'],
+['cylinder cover','cyl cover','cylinder head','cyl head','cyl. cover'],
+['cylinder liner','cyl liner','liner'],
+['piston','pistons','piston crown','piston ring'],
+['cylinder oil','cyl oil','cylinder lubricat','cyl lub','alpha lubricator','lubricator'],
+['servo oil','servo','servo rail','servo oil pump'],
+['hydraulic','hpu','hydraulics','hyd ','hyd.','hydraulic power unit','hydraulic power pack','power pack','h.p.u'],
+['accumulator','accumulators'],
+['fuel oil','f.o','fo ','f/o','fuel pump','fuel'],
+['heavy fuel oil','hfo','h.f.o','hsfo','lshfo','vlsfo','lsfo','ulsfo'],
+['marine gas oil','mgo','m.g.o','mdo','m.d.o','marine diesel oil','gas oil','diesel oil'],
+['lube oil','lub oil','l.o','lo ','l/o','lubricating','lub ','lube'],
+['jacket water','jacket cooling water','jcw','j.c.w','jw ','j.w','jacket cooling'],
+['ht cooling','h.t','ht ','high temperature','ht fw','ht water'],
+['lt cooling','l.t','lt ','low temperature','lt fw','lt water','lt cooler','central cooler','central cooling'],
+['cooling sea water','csw','c.s.w','main sw','main cooling sea water','cooling sw'],
+['sea water','s.w','sw ','seawater','s/w'],
+['fresh water','f.w','fw ','f/w','freshwater'],
+['fresh water generator','fwg','f.w.g','f.w. generator','fw generator'],
+['purifier','alfa laval','puri ','centrifuge','fuel separator','oil separator','hfo separator','lo separator','centrifugal separator'],
+['boiler','donkey','aux boiler','auxiliary boiler','a/b','economizer','economiser','egb','exhaust gas boiler','eg boiler','composite boiler'],
+['incinerator','refractory','incin','incenerator'],
+['sewage','stp','s.t.p','sewage treatment','grey water','gray water','black water'],
+['oily water separator','ows','o.w.s','separator','seperator','bilge separator','15 ppm','15ppm','bilge water separator'],
+['oil discharge monitoring','odme','o.d.m.e','oil content meter','ocm','oil discharge monitor'],
+['compressor','air compressor','air comp','comp ','compr'],
+['main air compressor','mac ','m.a.c','main air comp','starting air compressor'],
+['control air','instrument air','control air dryer','air dryer','air drier'],
+['emergency air compressor','emcy air compressor','emergency air comp','em air comp'],
+['steering gear','steering','s/g','str gear','strg gear','steering gear room','sgr'],
+['rudder','rudder stock','rudder carrier','pintle','rudder bearing','jumping clearance','rudder plug'],
+['stern tube','sterntube','tail shaft','tailshaft','propeller shaft','shaft seal','s/t','st seal','aft seal','fwd seal','kemel','ekk'],
+['intermediate shaft','intermediate bearing','int bearing','plummer block','int. shaft','shaft bearing'],
+['shaft grounding','shaft earthing','shaft earth','grounding assembly','earthing device'],
+['propeller','pbcf','prop ','propellor'],
+['gearbox','gear box','reduction gear'],
+// ---- pumps, valves, pipes
+['pump','pumps','p/p','pp '],
+['cargo oil pump','cop ','c.o.p','cargo pump','cargo oil pp'],
+['cargo oil pump turbine','copt','c.o.p.t','cargo pump turbine'],
+['stripping pump','strip pump','stripping','stripper'],
+['eductor','ejector','educator'],
+['ballast pump','ballast pp','b/pump'],
+['fire pump','fire & g.s','fire and gs','fire main','fire & gs','fire/gs','fire line'],
+['emergency fire pump','em fire pump','efp','e/f pump','emcy fire pump','emergency fire pp'],
+['general service pump','g.s pump','gs pump','gs ','g.s','g/s','general service'],
+['bilge','bilges','bilge pump','bilge well'],
+['deck seal','deck water seal','deck seal pump'],
+['water mist','hi-fog','hifog','hi fog','local fire fighting','lffs','lafs','local application','water mist section'],
+['co2','c02','co 2','carbon dioxide','fire extinguishing','fixed co2'],
+['foam','foam system','fixed foam','foam monitor'],
+['fire fighting','ffe','f.f.e','fire fighting equipment','fire fighting appliances','ffa','fire fighting system','fire appliances'],
+['fire detection','fire alarm','smoke detector','fds','heat detector','fire detector'],
+['fire damper','fire dampers','fire flap','fire flaps'],
+['breathing apparatus','scba','eebd','b.a set','ba set','breathing air','ba compressor'],
+['life saving','lsa','l.s.a','lifesaving','life saving appliances'],
+['lifeboat','davit','rescue boat','free fall','free-fall','ffl','life boat','davits','lifeboats'],
+['liferaft','life raft','life rafts','liferafts','hru','hydrostatic release'],
+['personal protective','ppe','p.p.e','safety shoes','coverall','gloves'],
+['inert gas','igs','ig ','ig fan','ig blower','i.g','i.g.s','inert gas system','ig system'],
+['pv valve','p/v valve','pressure vacuum valve','pv ','p/v','breather valve','high velocity vent','hv valve','pv valves','p.v valve','pressure/vacuum valve'],
+['pv breaker','p/v breaker','pv brkr','p/v brkr','pressure vacuum breaker','pvb','p.v breaker','pv-breaker'],
+['non return valve','non-return valve','nrv','n.r.v','check valve','sdnr','sdnrv','sdnr valve','screw down non return','non return','nonreturn','non-return'],
+['butterfly valve','bfv','b/f valve','b.f.v','bf valve','butterfly','b fly valve','bfly'],
+['gate valve','gate v/v','sluice valve'],
+['globe valve','globe v/v','stop valve'],
+['ball valve','ball v/v'],
+['relief valve','safety valve','r/v','prv','pressure relief','pressure relieving','pressure reducing valve','reducing valve','rel valve','safety v/v','relief v/v'],
+['quick closing','qcv','q.c.v','quick closing valve','q/c valve','quick-closing'],
+['overboard','ovb','o/b','ship side valve','shipside valve','sea chest','sea valve','hull side valve','hull valve','ss valve','sea suction','ob valve','sea chests','seachest'],
+['solenoid valve','sol valve','solenoid','s/v','sol. valve'],
+['control valve','3 way valve','three way valve','3-way valve','tcv','temperature control valve','3way valve','pcv','pressure control valve'],
+['remote valve','remote operated valve','valve remote control','vrc','valve actuator','actuator','actuators','hydraulic actuator'],
+['valve','valves','v/v','vlv'],
+['pipe','pipes','piping','pipeline','pipe line','pipelines','spool piece','spool'],
+['flange','flanges','flg'],
+['expansion joint','bellows','compensator','dresser coupling','dresser','expansion bellows'],
+['manifold','cargo manifold','reducer','reducers'],
+['hose','hoses','flexible hose','flexi hose','flexible','cargo hose'],
+['cargo line','cargo pipe','cargo piping','cargo lines'],
+['air vent','air pipe','vent head','vent pipe','air vent head','air pipe head'],
+['sounding pipe','sounding','sdg pipe','sounding pipes'],
+['scupper','scuppers','deck drain'],
+['manhole','m/h','man hole','manholes','man-hole'],
+['filter','strainer','filters','strainers','auto backwash','backwash','autofilter','auto filter','bollfilter'],
+['heater','heating','steam heater','preheater','pre-heater','heating coil'],
+['steam','stm ','steam line'],
+['condenser','atmospheric condenser','cond ','dump condenser'],
+['cascade tank','hot well','hotwell','observation tank','cascade'],
+['feed water','feed pump','boiler feed','feed water pump','fw pump'],
+['hydrophore','hydrophore tank','pressure tank'],
+['uv sterilizer','uv steriliser','sterilizer','steriliser','uv ','uv unit'],
+['potable water','drinking water','pw ','p.w'],
+// ---- cooling, refrigeration, ventilation
+['cooler','coolers','heat exchanger','plate cooler','hex ','heat exch'],
+['air condition','a/c','ac ','ac plant','aircon','air con','ahu','hvac','a.c','air conditioning','a/c plant'],
+['provision','reefer','refrigeration','ref plant','refrig','prov plant','cold room','provision plant','prov. plant'],
+['vent fan','ventilation','ventilator','e/r fan','er fan','e/r vent','vent fans','exhaust fan','supply fan'],
+['blower','blowers'],
+['galley','galley equipment','gally'],
+// ---- electrical and automation
+['switchboard','msb','esb','m.s.b','e.s.b','swbd','main switchboard','emergency switchboard','switch board'],
+['air circuit breaker','acb','a.c.b','mccb','circuit breaker','circuit breakers'],
+['motor control centre','mcc','m.c.c','group starter','starter panel','starter'],
+['alternator','avr','diode','a.v.r'],
+['generator','alternator','avr','diode','a.v.r','aux engine','auxiliary engine','a/e','ae ','a.e','aux eng','diesel generator','d/g','dg ','g/e','ge ','genset','gen set','himsen','generator engine'],
+['transformer','trafo','xformer','transformers'],
+['vfd','frequency drive','inverter','frese','fuel save','fuelsave','variable frequency','v.f.d','fuel saving'],
+['motor','motors','electric motor','electro motor','el. motor','el motor','e/motor','elec motor','e motor'],
+['bearing','bearings','mearing','brg','brgs'],
+['ups','u.p.s','uninterruptible'],
+['battery','batteries','batt','batt.'],
+['insulation','megger','ir test','insulation resistance','earth fault'],
+['electrical','elec','elect','electric','electricals'],
+['light','lighting','lights','light fitting','luminaire','lamp ','lamps ','light fittings','lighting fixtures'],
+['alarm monitoring','ams','alarm and monitoring','k-chief','kchief','kongsberg','alarm system','a.m.s'],
+['engine control room','ecr','e.c.r','control room'],
+['cargo control room','ccr','c.c.r'],
+['tank gauging','radar gauge','level gauge','rlg','tank radar','saab','krohne','scanjet','ullage','tank gauge','radar level'],
+['high level alarm','hla','overfill','high high','hh alarm','ohla','high level','overfill alarm'],
+['sensor','transmitter','transducer','pt100','pt 100','thermocouple','sensors','transmitters','pressure switch','level switch'],
+['gas detection','fgds','gas sampling','gds','gas detector','o2 analyser','oxygen analyser','fixed gas detection','gas sampling valve'],
+['echo sounder','echosounder','e/s','depth sounder','echo-sounder'],
+['speed log','speedlog','doppler log','em log'],
+['radar','arpa','x band','s band','x-band','s-band'],
+['ecdis','e.c.d.i.s','electronic chart'],
+['gmdss','radio','vhf','mf/hf','inmarsat','navtex','epirb','sart','v-sat','vsat'],
+['vdr','voyage data recorder','v.d.r'],
+['gyro','gyro compass','gyrocompass'],
+['autopilot','auto pilot'],
+['ais','a.i.s'],
+// ---- deck, hull, cargo
+['egcs','scrubber','exhaust gas cleaning','egc','wash water','egcs scrubber'],
+['bwts','ballast water treatment','nk-o3','nko3','bwms','ballast water management','b.w.t.s','ozone'],
+['iccp','impressed current','i.c.c.p','cathodic protection','cathodic'],
+['anode','anodes','zinc','sacrificial','zinc anode'],
+['mgps','marine growth','anti fouling system','cu-al','cuprion','m.g.p.s','marine growth prevention'],
+['cargo oil tank','cot','c.o.t','cargo tank','cargo tanks','cots'],
+['water ballast tank','wbt','w.b.t','ballast tank','ballast tanks','wbts'],
+['ballast','ballast water'],
+['tank','tanks'],
+['slop tank','slop','slops','slop tanks'],
+['fore peak','fpt','forepeak','f.p.t','fore peak tank'],
+['aft peak','apt','afterpeak','a.p.t','aft peak tank'],
+['double bottom','db tank','d/b','double bottom tank'],
+['void space','void ','cofferdam','coffer dam','voids'],
+['fuel oil tank','fot','settling tank','service tank','sett tank','serv tank','bunker tank'],
+['sludge','sludge tank','sludge pump'],
+['tank cleaning','tcm','cow','crude oil washing','tank cleaning machine','c.o.w','tank cleaning machines'],
+['vapour ','vapor ','vrs','vapour return','vapour line'],
+['crane','cranes','hose handling','provision crane','hose crane','hhc','davit crane'],
+['windlass','mooring winch','mooring','bollard','w/lass','m/winch','mooring winches','bollards'],
+['winch','winches'],
+['brake lining','brake','brake band','brake test'],
+['anchor','anchors','anchor chain','chain locker','chain cable','hawse','hawse pipe'],
+['accommodation ladder','acc ladder','acc. ladder','gangway','accomodation ladder'],
+['pilot ladder','pilot reel','pilot combination','combination ladder','embarkation ladder'],
+['ladder','ladders','stair','stairs','stairway'],
+['railing','railings','hand rail','handrail','guard rail','guardrail','hand railing'],
+['grating','gratings'],
+['mast ','fore mast','foremast','fwd mast','forward mast','main mast','radar mast'],
+['forward','fwd','fore ','bow ','for\'d'],
+['forecastle','fcsle','focsle','fo\'c\'sle','bosun store','bosun'],
+['accommodation','accom','acc ','accomodation','accomm'],
+['bridge','wheelhouse','wheel house','nav bridge','navigation bridge'],
+['deck','main deck','upper deck','u/deck'],
+['hull','shell plating','side shell','bottom shell','hull plating','outer shell'],
+['paint','coating','blasting','hull treatment','antifouling','anti-fouling','afc','primer','touch up','painting'],
+['fabricat','fabrication','fabricate','crop','insert','doubler','steel renewal','new frame','bracket','steel work','steelwork','cropping'],
+['engine room','e/r','er ','e.r','engineroom','m/c space','machinery space'],
+['pump room','p/r','pumproom','cargo pump room','cpr','pump-room'],
+['funnel','stack','funnel casing'],
+['hatch','hatches','hatch cover'],
+['sts','ship to ship','fender','fenders','yokohama'],
+['bunker','bunkering','bunker line'],
+['bottom plug','drain plug','plugs'],
+['emergency','emcy','emerg','emg ','emer'],
+// ---- work words
+['overhaul','o/h','ohl','overhauling','o.h','overhauled','overhaul kit'],
+['inspection','insp','inspect','insp.','examination'],
+['renewal','renew','replace','replacement','repl','renewed','replaced'],
+['calibration','calib','cal ','calibrate'],
+['cleaning','clean','clng','cleaned'],
+['pressure test','hydro test','hydrostatic test','pressure testing','hydraulic test','hyd test'],
+['service engineer','service eng','s/e','attendance','maker','oem','technician'],
+['ndt','non destructive','mpi','dye penetrant','dpt','ultrasonic test'],
+['thickness','utm','ut gauging','thickness measurement','thickness gauging','thickness gauge'],
+['class','surveyor','dnv','survey','special survey','ss2','intermediate survey','annual survey'],
+['staging','scaffolding','scaffold'],
+['temperature','temp ','temp.'],
+['pressure','press ','press.'],
+['impeller','impellor','impellers'],
+['mechanical seal','mech seal','m/seal','gland','gland packing','mech. seal'],
+['coupling','couplings','flexible coupling'],
+['gasket','gaskets','o-ring','o ring','o rings','o-rings','orings','joint ring'],
+['planned maintenance','pms','tm master','tmm','tm-master'],
+['spares','spare','parts','requisition','reqn','po ','order','supplied','purchase order','req '],
+['received','arrived','landed','delivered']];
+// hyphen is treated as a space everywhere (non-return = non return)
+GROUPS.forEach((g,i)=>GROUPS[i]=[...new Set(g.map(t=>t.replace(/-/g,' ')))]);
 const STOP=new Set('a an the of for to in on at is are was were we have has had do does did any all what whats which who whom how when where give me show list tell about with and or by from our my is it its this that be been job jobs work works please status details detail item items there their'.split(' '));
-const norm=s=>' '+String(s||'').toLowerCase().replace(/[“”"'`]/g,'').replace(/[(),;:!?\[\]]/g,' ').replace(/\s+/g,' ')+' ';
+const norm=s=>' '+String(s||'').toLowerCase().replace(/[“”"'`’‘]/g,'').replace(/(\D)-|-(\D)/g,'$1 $2').replace(/[(),;:!?\[\]]/g,' ').replace(/\s+/g,' ')+' ';
 function stem(w){return w.replace(/(ing|ings|ed|es|s)$/,'').replace(/\.$/,'')}
-function parseQ(q){let s=norm(q);const concepts=[];
- const all=[];GROUPS.forEach((g,gi)=>g.forEach(p=>all.push([p,gi])));all.sort((a,b)=>b[0].length-a[0].length);
+const rxq=s=>s.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&');
+let ALLT=null;
+function parseQ(q){let s=norm(q).replace(/ (give|show|tell|send|find|get|help) me /g,' ');const concepts=[];
+ if(!ALLT){ALLT=[];GROUPS.forEach((g,gi)=>g.forEach(p=>{const t=p.trim();if(t)ALLT.push([t,gi,new RegExp('(^|[^a-z0-9])'+rxq(t)+(p.endsWith(' ')||t.length<=3?'(?![a-z0-9])':''),'i')])}));ALLT.sort((a,b)=>b[0].length-a[0].length)}
  const used=new Set();
- for(const [p,gi] of all){const pp=p.endsWith(' ')?p:p;const re=new RegExp('(^|[^a-z0-9])'+pp.trim().replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&')+(p.endsWith(' ')?'(?![a-z0-9])':''),'i');
-  if(re.test(s)){if(!used.has(gi)){concepts.push({g:gi,terms:GROUPS[gi]});used.add(gi)}s=s.replace(re,' ')}}
- s.split(' ').filter(w=>w&&!STOP.has(w)&&w.length>1).forEach(w=>concepts.push({w:stem(w)}));
+ for(const [t,gi,re] of ALLT){if(re.test(s)){if(!used.has(gi)){concepts.push({g:gi,terms:GROUPS[gi]});used.add(gi)}s=s.replace(re,' ')}}
+ s.split(' ').filter(w=>w&&!STOP.has(w)&&w.length>1).forEach(w=>concepts.push({w:stem(w),raw:w}));
  return concepts}
-function hit(text,c){if(c.g!=null)return c.terms.some(t=>{const tt=t.trim();return tt.length<=3?new RegExp('(^|[^a-z0-9])'+tt.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&')+'([^a-z0-9]|$)').test(text):text.includes(tt)});
- if(/^\d/.test(c.w))return text.includes(c.w);return new RegExp('(^|[^a-z0-9])'+c.w.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&')).test(text)}
+function hit(text,c){if(c.g!=null)return c.terms.some(t=>{const tt=t.trim();return tt.length<=3||t.endsWith(' ')?new RegExp('(^|[^a-z0-9])'+rxq(tt)+'([^a-z0-9]|$)').test(text):text.includes(tt)});
+ if(c.alt)return c.alt.some(a=>text.includes(a));
+ if(/^\d/.test(c.w))return text.includes(c.w);return new RegExp('(^|[^a-z0-9])'+rxq(c.w)).test(text)}
 function rank(list,cs,strict){const out=[];for(const it of list){let sc=0,m=0;for(const c of cs){let best=0;for(const [t,w] of it.f)if(hit(t,c))best=Math.max(best,w);if(best){m++;sc+=best}}
- if(!m)continue;if(strict&&m<cs.length)continue;out.push({r:it.r,sc:sc+(m===cs.length?20:0),full:m===cs.length})}return out.sort((a,b)=>b.sc-a.sc)}
+ if(!m)continue;if(strict&&m<cs.length)continue;out.push({r:it.r,sc:sc+(m===cs.length?20:0),m,full:m===cs.length})}return out.sort((a,b)=>b.sc-a.sc)}
+/* closest matches: a typed word not found is compared with every word in the records (spelling mistakes, missing / extra letters, swapped letters) */
+function dl(a,b,max){if(Math.abs(a.length-b.length)>max)return max+1;const d=[];for(let i=0;i<=a.length;i++){d[i]=[i];for(let j=1;j<=b.length;j++)d[i][j]=i?0:j}
+ for(let i=1;i<=a.length;i++){let mn=99;for(let j=1;j<=b.length;j++){const c=a[i-1]===b[j-1]?0:1;d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+c);if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1);mn=Math.min(mn,d[i][j])}if(mn>max)return max+1}return d[a.length][b.length]}
+const VOC=new WeakMap();
+function vocab(list){if(!VOC.has(list)){const v=new Set();list.forEach(it=>it.f.forEach(([t])=>t.split(/[^a-z0-9]+/).forEach(w=>{if(w.length>=3&&!/^\d+$/.test(w))v.add(w)})));
+ GROUPS.forEach(g=>g.forEach(t=>t.trim().split(' ').forEach(w=>{if(w.length>=3)v.add(w)})));VOC.set(list,[...v])}return VOC.get(list)}
+function fuzz(cs,list){let ch=false;const V=vocab(list);const out=cs.map(c=>{if(c.g!=null||/^\d/.test(c.w)||c.w.length<3)return c;
+  if(list.some(it=>it.f.some(([t])=>hit(t,c))))return c;
+  const w=c.raw||c.w,max=w.length<=4?1:w.length<=7?2:3;let best=max+1,L=[];
+  for(const v of V){if(v.startsWith(w)&&w.length>=4){if(best>0){best=0;L=[]}L.push(v);continue}const d=dl(w,v,max);if(d<best){best=d;L=[v]}else if(d===best&&d<=max)L.push(v)}
+  if(best>max||!L.length)return c;ch=true;
+  const g=GROUPS.findIndex(gr=>gr.some(t=>L.includes(t.trim())));if(g>=0)return {g,terms:GROUPS[g],fix:L[0]};return {w:c.w,alt:L.slice(0,8),fix:L[0]}});
+ return ch?out:null}
+function searchCore(list,q){const cs=parseQ(q);if(!cs.length||!list)return [];let r=rank(list,cs,true);if(r.length)return r;
+ const cs2=fuzz(cs,list)||cs;if(cs2!==cs){r=rank(list,cs2,true);if(r.length)return r.map(x=>(x.close=true,x))}
+ r=rank(list,cs2,false);const mx=Math.max(0,...r.map(x=>x.m));r=r.filter(x=>x.m===mx&&(cs2.length===1||x.sc>=5));return r.map(x=>(x.close=true,x))}
 
-function search(q,kind,limit){const cs=parseQ(q);if(!cs.length||!IDX)return[];let r=rank(IDX[kind],cs,true);if(!r.length&&cs.length>1)r=rank(IDX[kind],cs,false).filter(x=>x.sc>=6);return r.slice(0,limit||50)}
+let SCLOSE=false;const CLOSEH='<div class="closeh">🔎 No exact match – closest matches</div>';
+function search(q,kind,limit){if(!IDX||!IDX[kind])return[];const r=searchCore(IDX[kind],q);SCLOSE=!!(r.length&&r[0].close);return r.slice(0,limit||50)}
 /* ================= server ================= */
 async function api(a,body,timeoutMs){if(!CFG.SERVER_URL)throw new Error('Server link not set in config.js');
  const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),timeoutMs||120000);
@@ -319,11 +542,12 @@ async function sendReceive(manual){const saveMode=manual==='save';if(saveMode)ma
  if(S.syncing){if(manual){S.manualAfter=true;toast('Sync already running – will confirm when done')}if(saveMode)S.saveAfter=true;return}
  if(!CFG.SERVER_URL){if(manual)toast('Server link not set yet – see setup guide');return}
  if(!navigator.onLine){if(manual||saveMode)toast('📱 Saved on this phone – no internet now.\nIt will be sent to CE Sethu Database automatically when internet is back.',5000);return}
- S.syncing=true;renderTop();let up=0,dn=0,sent=0,fileFail=0;const wantMsg=saveMode||S.saveAfter;S.saveAfter=false;
+ if(manual){const H=heldBig();if(H.length){const mb=(H.reduce((a,[,f])=>a+f.size,0)/1048576).toFixed(0);if(await askBig(mb)){for(const [e,f] of H){f.bigOk=true;await DB.put('entries',e)}}}}
+ if(S.syncing)return;S.syncing=true;renderTop();let up=0,dn=0,sent=0,fileFail=0,held=0;const wantMsg=saveMode||S.saveAfter;S.saveAfter=false;
  try{
   for(const e of S.entries.filter(x=>x.device===S.user.device&&(x.files||[]).some(f=>!f.driveId))){
-   for(const f of (e.files||[])){if(f.driveId)continue;const b=await DB.get('blobs',f.fid);if(!b)continue;
-    try{const r=await api('upload',{entryId:e.id,date:e.date,name:f.name,mime:f.mime,dest:e.kind==='podoc'?(e.dkind==='I'?'INVOICES':'PO'):undefined,b64:await blobToB64(b)},300000);f.driveId=r.driveId;delete f.upErr;e.pending=true;await DB.put('entries',e);up++}
+   for(const f of (e.files||[])){if(f.driveId)continue;const b=await DB.get('blobs',f.fid);if(!b)continue;if(b.size>BIGF&&!f.bigOk){held++;continue}
+    try{const r=b.size>20*1048576?{driveId:await upBig(e,f,b)}:await api('upload',{entryId:e.id,date:e.date,name:f.name,mime:f.mime,dest:e.kind==='podoc'?(e.dkind==='I'?'INVOICES':'PO'):undefined,b64:await blobToB64(b)},300000);f.driveId=r.driveId;delete f.upErr;e.pending=true;await DB.put('entries',e);up++}
     catch(err){fileFail++;f.upErr=String(err.message||err).slice(0,80);await DB.put('entries',e);if(/abort|network|Failed to fetch|Load failed/i.test(String(err)))throw err}}}
   const all=S.entries.filter(x=>x.pending);let r=null;
   for(let i=0;i<Math.max(1,all.length);i+=20){const chunk=all.slice(i,i+20).map(e=>{const c=Object.assign({},e);delete c.pending;delete c.rejected;return c});
@@ -339,7 +563,7 @@ async function sendReceive(manual){const saveMode=manual==='save';if(saveMode)ma
   S.entries=await DB.all('entries');rebuildEntryIdx();afterSync();
   if(r.dataStamp&&r.dataStamp!==(await DB.get('kv','dataStamp'))){try{const rr=await api('records',{},120000);await DB.put('kv',rr.data,'records');await DB.put('kv',rr.dataStamp,'dataStamp');setData(rr.data);rebuildEntryIdx();toast('Drydock records updated ✔')}catch(e){}}
   if(r.layoutStamp!=null&&r.layoutStamp!==((await DB.get('kv','layoutStamp'))||0)){try{await fetchLayout()}catch(e){}}
-  const ff=fileFail?`\n⚠ ${fileFail} photo/file not sent yet – it will retry automatically`:'';
+  const ff=(fileFail?`\n⚠ ${fileFail} photo/file not sent yet – it will retry automatically`:'')+(held?`\n⏳ ${held} big recording waiting on this phone – press Send / Receive and choose Send now`:'');
   if(manual)toast(`✅ Sent updates to CE Sethu Database successfully\n(${sent} update(s) sent${up?', '+up+' photo/file(s)':''}, ${dn} received)`+ff,4500,true);
   else if(wantMsg)toast('✅ Update sent to CE Sethu Database successfully'+ff,4000,true);
  }catch(err){if(manual||wantMsg)toast('📱 Your update is SAFE on this phone.\nNot sent yet ('+String(err.message||err).slice(0,60)+').\nIt will be sent automatically – or press Send / Receive later.',6000)}
@@ -362,8 +586,7 @@ async function addFiles(list,target){for(const f of list){if(f.size>40*1024*1024
  let b=await compress(f);if(isPhoto(f)&&b.size>MAX5){b=await fit5(b);if(!b){toast(f.name+' – photo over 5 MB could not be made smaller, skipped',4500);continue}}const fid=uid();const isImg=/^image\//.test(b.type||f.type);const name=isImg?(f.name||'photo').replace(/\.[^.]+$/,'')+'.jpg':(f.name||'file');
  await DB.put('blobs',b,fid);target.push({fid,name:isImg&&!/\.jpe?g$/i.test(name)?name+'.jpg':name,mime:isImg?'image/jpeg':(b.type||f.type||'application/octet-stream'),size:b.size})}}
 const urlCache={};
-async function fileURL(f){if(urlCache[f.fid])return urlCache[f.fid];let b=await DB.get('blobs',f.fid);
- if(!b&&f.driveId&&navigator.onLine&&CFG.SERVER_URL){try{const r=await api('file',{driveId:f.driveId},120000);b=b64ToBlob(r.b64,r.mime);await DB.put('blobs',b,f.fid)}catch(e){return null}}
+async function fileURL(f){if(urlCache[f.fid])return urlCache[f.fid];let b=null;try{b=await getBlob(f)}catch(e){return null}
  if(!b)return null;return urlCache[f.fid]=URL.createObjectURL(b)}
 async function fillMinis(root){for(const m of root.querySelectorAll('[data-fid]')){const e=S.entries.find(x=>x.id===m.dataset.e)||UPD.temp;const f=(e&&e.files||[]).find(x=>x.fid===m.dataset.fid);if(!f)continue;
   if(/^image/.test(f.mime)){const u=await fileURL(f);if(u){m.innerHTML='<img alt="" src="'+u+'">';m.onclick=()=>viewImg(u)}else m.textContent='📷 tap Sync'}
@@ -438,9 +661,9 @@ function canReport(){return S.user&&(['chief','master','vm'].includes(role())||R
 function canExtract(){return S.user&&(['chief','master','vm'].includes(role())||EXTRACT_RANKS.includes(S.user.rank))}
 function isChief(){return role()==='chief'}
 function editAny(){return ['chief','master','vm'].includes(role())}
-function canEdit(e){return editAny()||(e.device===S.user.device&&e.date===today())}
-function canMeeting(){return ['chief','master'].includes(role())}
-function render(){if(!S.user||!D){renderLogin();return}({home:renderHome,ask:renderAsk,update:renderUpdate,meeting:renderMeeting,photos:renderPhotos,timeline:renderTimeline,jobs:renderJobs,spares:renderSpares,reports:renderReports,settings:renderSettings,progress:renderProgress,chat:renderChat,office:renderOffice,sreports:renderSreports,sradd:renderSrAdd,jphoto:renderJP})[S.view]();navSync()}
+function canEdit(e){if(e.kind==='meter')return isChief();return editAny()||(e.device===S.user.device&&e.date===today())}
+function canMeeting(){return ['chief','master'].includes(role())||(role()==='crew'&&!!S.user&&!['Guest','ECR','CCR'].includes(S.user.rank)&&['Engine','Deck'].includes(deptOf(S.user.rank)))}
+function render(){if(!S.user||!D){renderLogin();return}({home:renderHome,ask:renderAsk,update:renderUpdate,meeting:renderMeeting,meter:renderMeter,photos:renderPhotos,timeline:renderTimeline,jobs:renderJobs,spares:renderSpares,reports:renderReports,settings:renderSettings,progress:renderProgress,chat:renderChat,office:renderOffice,sreports:renderSreports,sradd:renderSrAdd,jphoto:renderJP})[S.view]();navSync()}
 function shell(title,sub,body,opts){opts=opts||{};const p=pending();document.body.classList.remove('chatview');
  $('#app').innerHTML=`<div class="top">${opts.back?'<button id="bk" aria-label="Back">←</button>':''}<div class="t">${esc(title)}<small>${esc(sub||'')}</small></div><button class="sync" id="sr">${S.syncing?'⟳ Syncing…':'⇅ Send / Receive'}${p?` <span class="badge">${p}</span>`:''}</button></div>
  <main>${S.testMode?'<div class="banner test">🧪 TEST MODE – everything entered now is test data and will be deleted by the Chief Engineer</div>':''}${body}</main>${opts.foot||navBar()}`;
@@ -490,6 +713,7 @@ function renderHome(){if(ED&&isChief())return renderEditHome();const L=lay();app
  ${heroHTML(L,false)}
  ${instBanner()}
  ${p?`<div class="banner">⚠ ${p} update(s) waiting to be sent. Tap Send / Receive when you have internet.</div>`:''}
+ ${meterDue()?'<div class="banner" data-go="meter" style="cursor:pointer">⚡ No shore power meter reading today – tap to enter it</div>':''}
  ${bigHTML(L)}
  ${progCard()}
  ${tilesHTML(L,false)}
@@ -555,7 +779,7 @@ function renderUpdate(){const u=UPD;if(!u.step)resetUpd();
   <input id="js" placeholder="Search job by word or number…" style="margin:10px 0">
   <div class="card" id="jl" style="padding:4px 14px">${jobChoices(cand,u)}</div>`,{back:()=>{u.step=3;renderUpdate()},foot:updFoot(true,'Next →')});
   const bind=()=>$('#jl').querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{const v=b.dataset.pick;u._picked=true;u.job=v==='GEN'?'':v;u.jobTitle=v==='GEN'?'':J[v].title;$('#jl').innerHTML=jobChoices(cand,u);bind()});bind();
-  $('#js').oninput=e=>{const q=e.target.value.trim();const list=q?(J[q]?[J[q]]:search(q,'jobs',12).map(x=>x.r)):cand;$('#jl').innerHTML=jobChoices(list,u);bind()};
+  $('#js').oninput=e=>{const q=e.target.value.trim();const list=q?(J[q]?[J[q]]:search(q,'jobs',12).map(x=>x.r)):cand;$('#jl').innerHTML=(q&&!J[q]&&SCLOSE?CLOSEH:'')+jobChoices(list,u);bind()};
   $('#ub').onclick=()=>{u.step=3;renderUpdate()};$('#un').onclick=()=>{if(u.job===undefined)u.job='';u.step=5;renderUpdate()};return}
  if(u.step===5){shell(title,stepSub(5),stepsBar(5)+`<div class="h2">Add photos?</div>
   ${u.files.filter(f=>!f.voice).length?'':`<div class="choice" id="yn"><button id="yes"><b>📷</b><span>Yes, add photos<small>Camera, gallery, PDF or video</small></span></button><button id="no"><b>⏭️</b><span>No, skip photos</span></button></div>`}
@@ -688,7 +912,7 @@ function jpLinker(list,onDone,onCancel){const L=list.map(e=>e.id);const sel=new 
    const row=j=>`<div class="item" data-pj="${j.id}" style="cursor:pointer">○ <span class="jid">${j.id}</span> ${esc(j.title)}<div class="xs mut">${esc(j.perf)} · ${esc(j.dept)}</div></div>`;
    sheet_(head+`<div class="s mut">${esc(secLabel(P.ssec))} · tap the job, or General</div><input id="pjs" placeholder="Search job by word or number…" style="margin:8px 0"><div class="card" id="pjl" style="padding:4px 14px"></div>`+foot);
    const show=l=>{$('#pjl').innerHTML=`<div class="item" data-pj="GEN" style="cursor:pointer">○ <b>General – no spec job</b></div>`+l.map(row).join('');$('#pjl').querySelectorAll('[data-pj]').forEach(b=>b.onclick=()=>apply(b.dataset.pj))};show(cand);
-   $('#pjs').oninput=e=>{const q=e.target.value.trim();show(q?(J[q]?[J[q]]:search(q,'jobs',12).map(x=>x.r)):cand)};$('#jbk').onclick=()=>{P.step=P.sec==='3'||P.sec==='4'||subsFor(P.sec,P.dept).length===1?'sec':'ssec';pick()}}};
+   $('#pjs').oninput=e=>{const q=e.target.value.trim();show(q?(J[q]?[J[q]]:search(q,'jobs',12).map(x=>x.r)):cand);if(q&&!J[q]&&SCLOSE)$('#pjl').insertAdjacentHTML('afterbegin',CLOSEH)};$('#jbk').onclick=()=>{P.step=P.sec==='3'||P.sec==='4'||subsFor(P.sec,P.dept).length===1?'sec':'ssec';pick()}}};
  const apply=async jid=>{const by=urank()+' '+S.user.name,link={dept:P.dept,sec:P.sec,ssec:P.ssec,perf:P.perf,job:jid==='GEN'?'':jid,jobTitle:jid==='GEN'?'':J[jid].title,linkBy:by,editBy:by};
   const byE={};sel.forEach(k=>{const [eid,fid]=k.split('|');(byE[eid]=byE[eid]||new Set()).add(fid)});let n=0;
   for(const [eid,fids] of Object.entries(byE)){const e=S.entries.find(x=>x.id===eid);if(!e)continue;n+=fids.size;
@@ -731,40 +955,177 @@ function jpGate(r){const inR=e=>isJP(e)&&!e.deleted&&e.date>=r.from&&e.date<=r.t
   q1()})}
 /* ---------- meeting ---------- */
 let MT=null;
-function renderMeeting(){if(!canMeeting()){go('home');return}if(!MT)MT={files:[],text:''};
+/* meeting recording: in-app recorder + big-file rules (150 MB max, over 35 MB asks before sending, sent in pieces) */
+const MAUD=150*1048576,BIGF=35*1048576;let MREC=null;
+async function mrecStart(){if(!navigator.mediaDevices||!window.MediaRecorder){toast('Recording is not supported on this phone browser – use Attach recording',5000);return}
+ let st;try{st=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){toast('Microphone not allowed – allow the microphone for this app in the phone settings',5000);return}
+ const mime=pickMime();let mr;try{mr=new MediaRecorder(st,Object.assign(mime?{mimeType:mime}:{},{audioBitsPerSecond:32000}))}catch(e){mr=new MediaRecorder(st)}
+ const R=MREC={mr,st,chunks:[],size:0,t0:Date.now(),mime:mr.mimeType||mime||'audio/webm',wl:null,
+  paint(){const s=Math.floor((Date.now()-R.t0)/1000),a=$('#mrt'),b=$('#mrs');if(a)a.textContent=Math.floor(s/3600)+':'+String(Math.floor(s/60)%60).padStart(2,'0')+':'+String(s%60).padStart(2,'0');if(b)b.textContent=(R.size/1048576).toFixed(1)}};
+ try{if(navigator.wakeLock)R.wl=await navigator.wakeLock.request('screen')}catch(e){}
+ R.vis=()=>{if(document.visibilityState==='visible'&&MREC===R&&navigator.wakeLock)navigator.wakeLock.request('screen').then(w=>R.wl=w).catch(()=>{})};document.addEventListener('visibilitychange',R.vis);
+ mr.ondataavailable=ev=>{if(ev.data&&ev.data.size){R.chunks.push(ev.data);R.size+=ev.data.size;if(R.size>=MAUD-2*1048576&&!R.stopping){toast('Recording reached 150 MB – stopped and kept',6000);mrecStop()}}};
+ mr.start(5000);R.tick=setInterval(()=>R.paint(),1000);renderMeeting()}
+async function mrecStop(discard){const R=MREC;if(!R||R.stopping)return;R.stopping=true;clearInterval(R.tick);document.removeEventListener('visibilitychange',R.vis);
+ const blob=await new Promise(res=>{const done=()=>res(new Blob(R.chunks,{type:R.mime.split(';')[0]}));R.mr.onstop=done;try{R.mr.stop()}catch(e){done()}});
+ R.st.getTracks().forEach(t=>t.stop());try{R.wl&&R.wl.release()}catch(e){}MREC=null;
+ if(discard||!MT)return;if(!blob.size){toast('Nothing was recorded – check the microphone');renderMeeting();return}
+ const fid=uid();await DB.put('blobs',blob,fid);for(const x of MT.files.filter(x=>x.voice))await DB.del('blobs',x.fid);MT.files=MT.files.filter(x=>!x.voice);
+ MT.files.push({fid,name:'meeting-'+today()+'-'+nowTime().replace(':','')+'.'+extOf(R.mime),mime:R.mime.split(';')[0],size:blob.size,voice:true,rec:true});toast('✔ Recording kept ('+(blob.size/1048576).toFixed(1)+' MB)',3000,true);if(S.view==='meeting')renderMeeting()}
+function askBig(mb,later){return new Promise(res=>{sheet(`<div class="h2">📤 Big recording – ${mb} MB</div><div class="s" style="margin:6px 0">Sending it over ship internet can take a long time. It goes in small pieces and carries on from where it stopped if the internet drops.</div>
+ <button id="bgy" style="width:100%;margin-top:10px">Send now</button><button id="bgn" class="ghost" style="width:100%;margin-top:8px">Later – keep it on this phone</button><div class="xs mut" style="margin-top:6px">Later: the meeting is saved and sent now; the recording waits on this phone until you press Send / Receive and choose Send now.</div>`);
+ SHC=()=>res(false);$('#bgy').onclick=()=>{SHC=null;closeSheet();res(true)};$('#bgn').onclick=()=>{SHC=null;closeSheet();res(false)}})}
+const heldBig=()=>S.entries.filter(e=>S.user&&e.device===S.user.device&&!e.deleted).flatMap(e=>(e.files||[]).filter(f=>!f.driveId&&f.size>BIGF&&!f.bigOk).map(f=>[e,f]));
+/* upload in 8 MB pieces through the server into Drive (resumable – continues after a drop) */
+const UPCH=8*1048576;
+async function upBig(e,f,b){const save=()=>DB.put('entries',e);
+ const init=async()=>{const r=await api('upinit',{entryId:e.id,date:e.date,name:f.name,mime:f.mime,size:b.size},120000);if(r.driveId)return r.driveId;f.upUrl=r.url;f.upOff=0;await save();return ''};
+ if(!f.upUrl){const d=await init();if(d)return d}
+ else{const r=await api('upchunk',{url:f.upUrl,total:b.size},120000);if(r.driveId)return r.driveId;if(r.expired){const d=await init();if(d)return d}else f.upOff=r.next||0}
+ while(f.upOff<b.size){const end=Math.min(b.size,f.upOff+UPCH);toast('📤 Sending '+f.name+' – '+Math.round(100*f.upOff/b.size)+'%',120000);
+  const r=await api('upchunk',{url:f.upUrl,start:f.upOff,total:b.size,b64:await blobToB64(b.slice(f.upOff,end))},300000);
+  if(r.driveId){delete f.upUrl;delete f.upOff;return r.driveId}if(r.expired){const d=await init();if(d)return d;continue}
+  f.upOff=r.next;await save()}
+ throw new Error('Upload not completed')}
+/* ---------- shore power meter: reading + photo; Disconnected / Reconnected; units and on-shore-power hours worked out between readings ---------- */
+let MR=null;const MTYPE={read:'Reading',disc:'Disconnected',reco:'Reconnected'};
+const canMeter=()=>!!S.user&&['chief','master','crew'].includes(role())&&S.user.rank!=='Guest'&&deptOf(S.user.rank)!=='Office';
+const mdt=e=>(e.rdt||e.date)+' '+(e.rtm||e.time);
+const mreads=()=>S.entries.filter(e=>e.kind==='meter'&&!e.deleted).sort((a,b)=>mdt(a).localeCompare(mdt(b))||String(a.ts).localeCompare(String(b.ts)));
+const hBetween=(a,b)=>(Date.parse(mdt(b).replace(' ','T')+':00Z')-Date.parse(mdt(a).replace(' ','T')+':00Z'))/3600000;
+const r2=n=>Math.round(n*100)/100,fnum=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:2}),fh=h=>(Math.round(h*10)/10).toFixed(1)+' h';
+function mcalc(){const L=mreads();let ch=0,off=0;return L.map((e,i)=>{const p=L[i-1];let hrs=null,offh=0;
+  if(p){const d=hBetween(p,e);if((p.mtype||'read')==='disc'){offh=d;off+=d;hrs=0}else{hrs=d;ch+=d}}
+  return {e,i,units:p?r2(e.reading-p.reading):null,hrs,offh,cum:i?r2(e.reading-L[0].reading):null,chrs:i?ch:null,offTot:off}})}
+function meterLine(e){const c=mcalc().find(x=>x.e.id===e.id);if(!c)return '';const t=MTYPE[e.mtype||'read'];
+ if(!c.i)return '⚡ '+t+' · Initial reading '+fnum(e.reading)+' units';
+ return '⚡ '+t+' · '+fnum(e.reading)+' units · +'+fnum(c.units)+' units'+(c.offh?' (disconnected '+fh(c.offh)+')':' in '+fh(c.hrs))+' · cumulative '+fnum(c.cum)+' units / '+fh(c.chrs)}
+const meterOff=()=>{const L=mreads();return !!L.length&&L[L.length-1].mtype==='disc'};
+function meterDue(){if(!canMeter()||meterOff()||new Date().getHours()<9)return false;const t=today();return !mreads().some(e=>(e.rdt||e.date)===t)}
+function renderMeter(){const C=mcalc(),last=C[C.length-1],off=meterOff();if(!MR)MR={files:[],val:'',d:today(),t:nowTime(),type:off?'reco':'read'};if(off)MR.type='reco';else if(MR.type==='reco')MR.type='read';
+ const ph=MR.files.filter(f=>/^image\//.test(f.mime));
+ shell('Shore power meter',C.length+' reading(s)'+(off?' · DISCONNECTED':''),`
+ ${C.length?`<div class="card"><b>⚡ Summary</b><div class="s" style="margin-top:6px">Initial reading: <b>${fnum(C[0].e.reading)}</b> units – ${esc(longD(C[0].e.rdt))} ${esc(C[0].e.rtm)}<br>Latest reading: <b>${fnum(last.e.reading)}</b> units – ${esc(longD(last.e.rdt))} ${esc(last.e.rtm)} (${MTYPE[last.e.mtype||'read']})<br>
+  Total units: <b>${fnum(last.cum||0)}</b> · Hours on shore power: <b>${fh(last.chrs||0)}</b>${last.offTot?' · Disconnected: '+fh(last.offTot):''}</div>${off?'<div class="banner" style="margin-top:8px">🔌 Shore power is DISCONNECTED – enter the reading when it is reconnected</div>':''}</div>`:''}
+ ${canMeter()?`<div class="card"><b>${C.length?'New entry':'First (initial) reading'}</b>
+  <div class="seg" id="mtyp" style="margin-top:8px">${off?'<button class="on" data-mty="reco">🔌 Reconnected</button>':`<button data-mty="read" class="${MR.type==='read'?'on':''}">Reading</button>${C.length?`<button data-mty="disc" class="${MR.type==='disc'?'on':''}">🔌 Disconnected</button>`:''}`}</div>
+  <div class="xs mut" style="margin-top:4px">${MR.type==='disc'?'Take the reading and photo at the moment shore power is disconnected.':MR.type==='reco'?'Take the reading and photo when shore power is connected again.':'Photo of the meter is compulsory.'}</div>
+  <div style="display:flex;gap:10px;margin-top:8px"><button id="cam" style="flex:1">📷 Take photo</button><button id="gal" class="ghost" style="flex:1">🖼️ Gallery</button></div><div class="thumbs" id="th"></div>
+  <label class="l">Meter reading (units)</label><input id="mtrv" inputmode="decimal" placeholder="e.g. 125430" value="${esc(MR.val)}">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div style="min-width:0"><label class="l">Date</label><input type="date" id="mtrd" value="${esc(MR.d)}" max="${today()}"></div><div style="min-width:0"><label class="l">Time</label><input type="time" id="mtrt" value="${esc(MR.t)}"></div></div>
+  <label class="l">Remark (optional)</label><input id="mtrk" placeholder="e.g. yard shore cable shifted" value="${esc(MR.rk||'')}">
+  <button id="mtrsave" style="width:100%;margin-top:12px">✔ Save ${MTYPE[MR.type].toLowerCase()}</button></div>`:''}
+ ${canReport()&&C.length?`<div class="card"><b>📄 Meter reading report</b><div class="s mut">All readings: Word album (2 photos per row, date / time / units under each) + Excel table.</div><button id="mrep" style="width:100%;margin-top:8px">📄 Make meter report (Word + Excel)</button><div class="xs mut" id="mrepm" style="margin-top:6px"></div></div>`:''}
+ ${C.slice().reverse().map(c=>`<div class="entry Engine mtr-e" data-mid="${c.e.id}"><div class="who"><b>${esc(longD(c.e.rdt))} ${esc(c.e.rtm)}</b> · ${esc(c.e.rank)} – ${esc(c.e.name)} <span class="chip ${c.e.mtype==='disc'?'bad':c.e.mtype==='reco'?'ok':''}">${MTYPE[c.e.mtype||'read']}</span></div>
+  <div class="s"><b>${fnum(c.e.reading)} units</b>${c.i?` · +${fnum(c.units)} units ${c.offh?'(disconnected '+fh(c.offh)+')':'in '+fh(c.hrs)} · cumulative <b>${fnum(c.cum)}</b> units / ${fh(c.chrs)}`:' · initial reading'}</div>${c.e.remark?`<div class="xs">${esc(c.e.remark)}</div>`:''}
+  ${c.e.pending?'<span class="chip warn">📱 on phone – not sent yet</span>':''}${c.e.rejected?`<span class="chip bad">${esc(c.e.rejected)}</span>`:''}${c.e.test?'<span class="chip test">TEST</span>':''}${miniHTML(c.e)}
+  ${isChief()?`<div style="margin-top:6px;display:flex;gap:8px"><button class="ghost sm" data-ed="${c.e.id}">✏️ Edit</button><button class="ghost sm" data-dl="${c.e.id}">🗑 Delete</button></div>`:''}</div>`).join('')||'<div class="card mut s">No meter reading yet.</div>'}`,{back:()=>{MR=null;go('home')}});
+ const root=$('#app');bindEntryButtons(root);fillMinis(root);
+ if(!canMeter())return;
+ const keep=()=>{MR.val=$('#mtrv').value;MR.d=$('#mtrd').value;MR.t=$('#mtrt').value;MR.rk=$('#mtrk').value};
+ const showTh=async()=>{const fs=MR.files.filter(f=>/^image\//.test(f.mime));$('#th').innerHTML=fs.map(f=>`<div class="thumb" data-t="${f.fid}">${esc(f.name)}<button class="x" data-rm="${f.fid}">✕</button></div>`).join('');
+  for(const f of fs){const b=await DB.get('blobs',f.fid);const el=$('#th').querySelector(`[data-t="${f.fid}"]`);if(b&&el){const im=document.createElement('img');im.src=URL.createObjectURL(b);el.prepend(im)}}
+  $('#th').querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{await DB.del('blobs',b.dataset.rm);MR.files=MR.files.filter(f=>f.fid!==b.dataset.rm);showTh()})};showTh();
+ const u={files:MR.files};$('#cam').onclick=()=>{keep();pickCam(u,()=>{MR.files=u.files.filter(f=>/^image\//.test(f.mime));showTh()})};$('#gal').onclick=()=>{keep();pickGal(u,()=>{MR.files=u.files.filter(f=>/^image\//.test(f.mime));showTh()})};
+ root.querySelectorAll('[data-mty]').forEach(b=>b.onclick=()=>{keep();MR.type=b.dataset.mty;renderMeter()});
+ if($('#mrep'))$('#mrep').onclick=meterReport;
+ $('#mtrsave').onclick=async()=>{keep();const v=String(MR.val).replace(/[, ]/g,'');
+  if(!MR.files.some(f=>/^image\//.test(f.mime))){toast('Photo of the meter is compulsory – take or pick a photo');return}
+  if(!/^\d+(\.\d+)?$/.test(v)){toast('Type the meter reading as a number, e.g. 125430');return}
+  if(!MR.d||!MR.t){toast('Choose the date and time');return}if(MR.d>today()){toast('Date cannot be in the future');return}
+  const val=+v,key=MR.d+' '+MR.t,L=mreads();const prev=L.filter(e=>mdt(e)<=key).pop(),next=L.find(e=>mdt(e)>key);
+  if(prev&&val<prev.reading){toast('Reading '+fnum(val)+' is LOWER than the previous reading '+fnum(prev.reading)+' ('+longD(prev.rdt)+' '+prev.rtm+'). Check the number.',6000);return}
+  if(next&&val>next.reading){toast('Reading '+fnum(val)+' is HIGHER than the later reading '+fnum(next.reading)+' ('+longD(next.rdt)+' '+next.rtm+'). Check the number or the date / time.',6000);return}
+  if(next&&MR.type!=='read'){toast('Disconnected / Reconnected must be the latest entry – check the date / time',5000);return}
+  const ty=MR.type,e={id:'r'+uid(),kind:'meter',mtype:ty,dept:'Engine',perf:'',sec:'',ssec:'',rank:urank(),name:S.user.name,device:S.user.device,date:today(),time:nowTime(),ts:new Date().toISOString(),
+   rdt:MR.d,rtm:MR.t,reading:val,unit:'units',remark:(MR.rk||'').trim(),text:'Shore power meter – '+MTYPE[ty]+': '+fnum(val)+' units ('+longD(MR.d)+' '+MR.t+')'+((MR.rk||'').trim()?' – '+MR.rk.trim():''),
+   job:'',jobTitle:'',status:'',jst:'',test:!!S.testMode,files:MR.files,deleted:false,pending:true,updated:Date.now()};
+  try{await saveEntry(e)}catch(err){toast('Could not save on this phone: '+err.message,5000);return}
+  MR=null;toast(navigator.onLine?'✅ Saved – sending…':'📱 Saved on this phone – it will be sent when internet is back',3500,true);renderMeter();sendReceive('save')}}
+async function meterReport(){const m=$('#mrepm'),b=$('#mrep');b.disabled=true;
+ try{m.textContent='Sending latest readings…';await sendReceive(false);m.textContent='Building the meter report with photos – this can take a minute…';
+  const r=await api('report',{kind:'meter',rank:S.user.rank,name:S.user.name},360000);const out=[];
+  for(const f of r.files){if(f.b64){downloadBlob(b64ToBlob(f.b64,f.mime),f.name);out.push('✔ '+esc(f.name)+' downloaded')}else out.push('✔ '+esc(f.name)+' is large – <a href="'+esc(f.url)+'" target="_blank" rel="noopener">open from Google Drive</a>')}
+  m.innerHTML=out.join('<br>')+'<br>Also saved in Google Drive › Reports › Meter.'}
+ catch(e){m.textContent='Report failed: '+e.message}finally{b.disabled=false}}
+/* ---------- daily meetings list: every login listens, saves, shares; zip of a date range ---------- */
+let MZ={from:'',to:''};
+const meets=()=>S.entries.filter(e=>e.kind==='meeting'&&!e.deleted).sort((a,b)=>String(b.ts).localeCompare(String(a.ts)));
+const mb=n=>(n/1048576).toFixed(1)+' MB';
+function renderMeetList(){const L=meets();
+ shell('Daily meeting',L.length+' meeting(s) · recordings for everyone',`${canMeeting()?'<button id="mnew" style="width:100%">🎙️ Record / add today\'s meeting</button>':''}
+ ${L.map(e=>{const au=(e.files||[]).filter(f=>f.voice||/^audio/.test(f.mime)),tr=(e.files||[]).filter(f=>f.tr);
+  return `<div class="card mtg" data-mid="${e.id}"><b>${esc(longD(e.date))} · ${esc(e.time)}</b><div class="xs mut">${esc(e.rank+' – '+e.name)}${e.test?' <span class="chip test">TEST</span>':''}</div>
+  ${au.map(f=>`<div class="mau" data-af="${f.fid}"><div class="s">🎙️ ${esc(f.name)} <span class="xs mut">${f.size?mb(f.size):''}</span></div><div class="mpl" data-pl="${f.fid}"></div>
+   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="sm" data-mplay="${f.fid}">▶ Listen</button><button class="ghost sm" data-msave="${f.fid}">💾 Save to phone</button><button class="ghost sm" data-mshare="${f.fid}">📤 Share</button><button class="ghost sm hidden" data-mrm="${f.fid}">🗑 Remove from this phone</button></div></div>`).join('')||'<div class="s mut">No recording.</div>'}
+  ${e.transcript?`<details style="margin-top:8px"><summary class="s"><b>Transcript</b></summary><div class="s" style="white-space:pre-wrap;margin-top:6px">${esc(e.transcript)}</div></details>`:''}
+  ${tr.map(f=>`<div class="s" style="margin-top:6px">📄 ${esc(f.name)} <button class="ghost sm" data-msave="${f.fid}">💾 Save</button></div>`).join('')}
+  ${isChief()?`<div style="margin-top:8px"><button class="ghost sm" data-dl="${e.id}">🗑 Delete meeting</button></div>`:''}</div>`}).join('')||'<div class="card mut s">No daily meeting saved yet.</div>'}
+ ${L.length?`<div class="card"><b>⬇ Zip of recordings + transcripts</b><div class="s mut">All meetings between the two dates (leave empty for all).</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><div style="min-width:0"><label class="l">From</label><input type="date" id="mzf" value="${MZ.from}"></div><div style="min-width:0"><label class="l">To</label><input type="date" id="mzt" value="${MZ.to}"></div></div>
+  <button id="mzip" style="width:100%;margin-top:10px">⬇ Create zip</button><div class="xs mut" id="mzm" style="margin-top:6px">Recordings not yet on this phone are downloaded first (needs internet).</div></div>`:''}`,{back:()=>go('home')});
+ const root=$('#app');bindEntryButtons(root);if($('#mnew'))$('#mnew').onclick=()=>{MT={files:[],text:''};renderMeeting()};
+ const fOf=fid=>{for(const e of L)for(const f of e.files||[])if(f.fid===fid)return [e,f];return []};
+ const local=async()=>{for(const x of root.querySelectorAll('[data-mrm]')){const [,f]=fOf(x.dataset.mrm);x.classList.toggle('hidden',!(f.driveId&&await DB.get('blobs',f.fid)))}};local();
+ const fetchB=async(b,fid)=>{const [,f]=fOf(fid);const t=b.textContent;b.disabled=true;try{return await getBlob(f,(d,n)=>{b.textContent='⬇ '+Math.round(100*d/n)+'%'})}catch(e){toast('Could not download: '+e.message,5000);return null}finally{b.disabled=false;b.textContent=t;local()}};
+ root.querySelectorAll('[data-mplay]').forEach(b=>b.onclick=async()=>{const bl=await fetchB(b,b.dataset.mplay);if(!bl){if(!navigator.onLine)toast('No internet – this recording is not on this phone yet');return}
+  const pl=root.querySelector(`[data-pl="${b.dataset.mplay}"]`);pl.innerHTML='';const a=document.createElement('audio');a.controls=true;a.preload='metadata';a.style.width='100%';a.src=URL.createObjectURL(bl);pl.appendChild(a);a.play().catch(()=>{})});
+ root.querySelectorAll('[data-msave]').forEach(b=>b.onclick=async()=>{const bl=await fetchB(b,b.dataset.msave);if(bl){const [e,f]=fOf(b.dataset.msave);downloadBlob(bl,e.date+'_'+f.name)}});
+ root.querySelectorAll('[data-mshare]').forEach(b=>b.onclick=async()=>{const bl=await fetchB(b,b.dataset.mshare);if(!bl)return;const [e,f]=fOf(b.dataset.mshare);const file=new File([bl],e.date+'_'+f.name,{type:f.mime||bl.type});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Daily meeting '+e.date})}catch(x){}}else{downloadBlob(bl,file.name);toast('Sharing files is not supported on this phone – saved instead',4500)}});
+ root.querySelectorAll('[data-mrm]').forEach(b=>b.onclick=async()=>{if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to remove';return}const [,f]=fOf(b.dataset.mrm);if(f.driveId){await DB.del('blobs',f.fid);delete urlCache[f.fid];toast('Removed from this phone – still in CE Sethu Database');renderMeetList()}});
+ if($('#mzip')){$('#mzf').onchange=e=>{MZ.from=e.target.value};$('#mzt').onchange=e=>{MZ.to=e.target.value};$('#mzip').onclick=meetZip}}
+async function meetZip(){const m=$('#mzm');if(MZ.from&&MZ.to&&MZ.to<MZ.from){toast('"To date" is before "From date"');return}
+ const L=meets().filter(e=>(!MZ.from||e.date>=MZ.from)&&(!MZ.to||e.date<=MZ.to)).reverse();if(!L.length){m.textContent='No meetings in these dates.';return}
+ const tot=L.reduce((a,e)=>a+(e.files||[]).reduce((x,f)=>x+(f.size||0),0),0);
+ if(tot>300*1048576&&!(await new Promise(res=>{sheet(`<div class="h2">Big zip – ${mb(tot)}</div><div class="s" style="margin:6px 0">Zips over 300 MB may fail on older phones (not enough memory). Choose fewer dates if it fails.</div><button id="zy" style="width:100%;margin-top:10px">Continue</button><button id="zn" class="ghost" style="width:100%;margin-top:8px">Cancel</button>`);SHC=()=>res(false);$('#zy').onclick=()=>{SHC=null;closeSheet();res(true)};$('#zn').onclick=()=>{SHC=null;closeSheet();res(false)}})))return;
+ const btn=$('#mzip');btn.disabled=true;const files=[],used={};let miss=0;const enc=new TextEncoder();
+ try{for(const e of L){const dir=e.date+' '+e.time.replace(':','')+' '+fsn(e.rank+' '+e.name);
+   if(e.transcript)files.push({name:dir+'/Transcript.txt',data:enc.encode(e.transcript)});
+   for(const f of e.files||[]){if(!(f.voice||f.tr||/^audio/.test(f.mime)))continue;m.textContent='Collecting '+f.name+'…';
+    const b=await getBlob(f,(d,n)=>{m.textContent='Downloading '+f.name+' – '+Math.round(100*d/n)+'%'}).catch(()=>null);if(!b){miss++;continue}
+    let name=dir+'/'+fsn(f.name.replace(/\.[A-Za-z0-9]{1,5}$/,''))+((f.name.match(/\.[A-Za-z0-9]{1,5}$/)||[''])[0]),c=2;while(used[name])name=name.replace(/(\.[^.]+)?$/,' ('+(c++)+')$1');used[name]=1;files.push({name,data:new Uint8Array(await b.arrayBuffer())})}}
+  if(!files.length){m.textContent='Nothing could be collected'+(miss?' – '+miss+' file(s) need internet':'')+'.';return}
+  m.textContent='Making zip…';const z=makeZip(files);const fn='FrontDuke_Daily_meetings'+(MZ.from?'_'+MZ.from:'')+(MZ.to?'_to_'+MZ.to:'')+'.zip';downloadBlob(z,fn);
+  m.innerHTML='<b style="color:var(--ok)">✔ '+esc(fn)+' ('+mb(z.size)+')</b>'+(miss?' – '+miss+' file(s) missing (no internet)':'')}
+ catch(e){m.textContent='Could not make the zip: '+e.message}finally{btn.disabled=false}}
+function renderMeeting(){if(!MT){renderMeetList();return}if(!canMeeting()){MT=null;renderMeetList();return}
  const aud=MT.files.filter(f=>f.voice),trf=MT.files.filter(f=>f.tr),ph=MT.files.filter(f=>!f.voice&&!f.tr);
  shell('Daily meeting','Attach your recording and transcript',`
- <div class="card"><b>1 · Meeting recording</b><div class="xs mut">From your phone's voice recorder (M4A, MP3, AAC, WAV…). Max 35 MB – use standard quality in the recorder.</div>
- <button id="mra" style="width:100%;margin-top:8px">🎙️ Attach recording</button><div class="s" id="mral" style="margin-top:6px">${aud.map(f=>'✔ '+esc(f.name)+' ('+(f.size/1048576).toFixed(1)+' MB)').join('<br>')}</div></div>
+ <div class="card"><b>1 · Meeting recording</b><div class="xs mut">Record here in the app, or attach a file from the phone's voice recorder (M4A, MP3, AAC, WAV…). Max 150 MB.</div>
+ ${MREC?`<div class="recbox"><span class="recdot"></span> Recording <b id="mrt">0:00</b> · <span id="mrs">0.0</span> MB of 150</div><div class="xs mut">Keep this screen open and the phone unlocked until you press Stop – the phone may stop the recording if it locks or you switch apps.</div><button id="mrstop" style="width:100%;margin-top:8px">⏹ Stop recording</button>`
+ :`<div style="display:flex;gap:8px;margin-top:8px"><button id="mrrec" style="flex:1">🔴 Record in app</button><button id="mra" class="ghost" style="flex:1">📎 Attach recording</button></div>`}<div class="s" id="mral" style="margin-top:6px">${aud.map(f=>'✔ '+esc(f.name)+' ('+(f.size/1048576).toFixed(1)+' MB)').join('<br>')}</div></div>
  <div class="card"><b>2 · Transcript</b><div class="xs mut">Paste the transcribed text, or attach the transcript file (Word, PDF or text).</div>
  <textarea id="mtx" placeholder="Paste the meeting transcript here" style="margin-top:8px">${esc(MT.text)}</textarea>
  <button id="mta" class="ghost" style="width:100%;margin-top:8px">📄 Attach transcript file</button><div class="s" id="mtal" style="margin-top:6px">${trf.map(f=>'✔ '+esc(f.name)).join('<br>')}</div></div>
  <div class="card"><b>3 · Photos / yard documents</b> <span class="xs mut">(optional)</span><div style="display:flex;gap:10px;margin-top:8px"><button id="cam" style="flex:1">📷 Take photo</button><button id="gal" class="ghost" style="flex:1">🖼️ Gallery / files</button></div><div class="thumbs" id="th"></div></div>
  <input type="file" id="fAud" accept="audio/*,.m4a,.mp3,.aac,.wav,.amr,.3gp,.ogg" class="hidden"><input type="file" id="fTr" accept=".txt,.doc,.docx,.pdf,text/plain,application/pdf" class="hidden">`,
- {back:()=>go('home'),foot:`<div class="foot"><button class="ghost" id="mdis">Cancel</button><button id="msave">✔ Save meeting</button></div>`});
+ {back:async()=>{if(MREC)await mrecStop();go('meeting')},foot:`<div class="foot"><button class="ghost" id="mdis">Cancel</button><button id="msave">✔ Save meeting</button></div>`});
  const keep=()=>{MT.text=$('#mtx').value};
  const showTh=async()=>{const fs=MT.files.filter(f=>!f.voice&&!f.tr);$('#th').innerHTML=fs.map(f=>`<div class="thumb" data-t="${f.fid}">${esc(f.name)}<button class="x" data-rm="${f.fid}">✕</button></div>`).join('');
   for(const f of fs){const b=await DB.get('blobs',f.fid);const el=$('#th').querySelector(`[data-t="${f.fid}"]`);if(b&&el&&/^image/.test(f.mime)){const im=document.createElement('img');im.src=URL.createObjectURL(b);el.prepend(im)}}
   $('#th').querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{await DB.del('blobs',b.dataset.rm);MT.files=MT.files.filter(f=>f.fid!==b.dataset.rm);showTh()})};
  const u={files:MT.files};
  $('#cam').onclick=()=>{keep();pickCam(u,()=>{MT.files=u.files;showTh()})};$('#gal').onclick=()=>{keep();pickGal(u,()=>{MT.files=u.files;showTh()})};showTh();
- $('#mra').onclick=()=>{keep();const i=$('#fAud');i.value='';i.onchange=async()=>{const f=i.files[0];if(!f)return;if(f.size>35*1048576){toast('Recording is '+(f.size/1048576).toFixed(0)+' MB – over 35 MB. Record at standard quality or split it.',5000);return}
+ if(MREC){$('#mrstop').onclick=()=>mrecStop();MREC.paint()}else $('#mrrec').onclick=()=>{keep();mrecStart()};
+ if($('#mra'))$('#mra').onclick=()=>{keep();const i=$('#fAud');i.value='';i.onchange=async()=>{const f=i.files[0];if(!f)return;if(f.size>MAUD){toast('Recording is '+(f.size/1048576).toFixed(0)+' MB – over 150 MB. Record at standard quality or split it.',5000);return}
   const fid=uid();await DB.put('blobs',f,fid);MT.files=MT.files.filter(x=>!x.voice);MT.files.push({fid,name:f.name||('meeting-'+today()+'.m4a'),mime:f.type||'audio/mp4',size:f.size,voice:true});renderMeeting()};i.click()};
  $('#mta').onclick=()=>{keep();const i=$('#fTr');i.value='';i.onchange=async()=>{const f=i.files[0];if(!f)return;
   if(/\.txt$/i.test(f.name)||f.type==='text/plain'){MT.text=(MT.text?MT.text+'\n':'')+(await f.text());renderMeeting();return}
   const fid=uid();await DB.put('blobs',f,fid);MT.files.push({fid,name:f.name,mime:f.type||'application/octet-stream',size:f.size,tr:true});renderMeeting()};i.click()};
- $('#mdis').onclick=async()=>{if(!$('#mdis').dataset.c){$('#mdis').dataset.c=1;$('#mdis').textContent='Tap again to cancel';return}for(const f of MT.files)await DB.del('blobs',f.fid);MT=null;go('home')};
- $('#msave').onclick=async()=>{keep();if(!MT.text.trim()&&!MT.files.length){toast('Attach the recording or the transcript first');return}
+ $('#mdis').onclick=async()=>{if(!$('#mdis').dataset.c){$('#mdis').dataset.c=1;$('#mdis').textContent='Tap again to cancel';return}if(MREC)await mrecStop(true);for(const f of MT.files)await DB.del('blobs',f.fid);MT=null;renderMeetList()};
+ $('#msave').onclick=async()=>{keep();if(MREC){toast('Stop the recording first');return}if(!MT.text.trim()&&!MT.files.length){toast('Attach the recording or the transcript first');return}
+  const big=MT.files.find(f=>f.voice&&f.size>BIGF);if(big)big.bigOk=await askBig((big.size/1048576).toFixed(0),'I will press Send / Receive');
   const e={id:'m'+uid(),kind:'meeting',dept:'Deck & Engine',perf:'',rank:urank(),name:S.user.name,device:S.user.device,date:today(),time:nowTime(),ts:new Date().toISOString(),
    text:'Daily meeting with drydock team',transcript:MT.text.trim(),job:'',jobTitle:'',status:'',files:MT.files,deleted:false,test:!!S.testMode,pending:true,updated:Date.now()};
   try{await saveEntry(e)}catch(err){toast('Could not save on this phone: '+err.message,6000);return}
-  MT=null;S.view='timeline';render();toast('📱 Meeting saved on this phone – sending…');sendReceive('save')}}
+  MT=null;S.view='meeting';render();toast('📱 Meeting saved on this phone – sending…');sendReceive('save')}}
 /* ---------- timeline ---------- */
 let TF={dept:'All',date:''};
-function entryCard(e){const dcls=e.kind==='meeting'?'meeting':e.dept==='Deck'?'Deck':'Engine';
+function entryCard(e){const dcls=e.kind==='meeting'?'meeting':e.kind==='meter'?'Engine':e.dept==='Deck'?'Deck':'Engine';
  const tr=e.transcript||'';const txt=e.jp&&!e.text?'📷 Just photos':e.kind==='meeting'?`🎙️ Daily meeting\n${tr?tr.slice(0,500)+(tr.length>500?'…':''):'(transcript attached as file)'}`:(e.text);
  return `<div class="entry ${dcls}"><div class="who"><b>${esc(e.time)}</b> · ${esc(e.rank)} – ${esc(e.name)} ${e.kind!=='meeting'&&e.dept?`<span class="chip ${e.dept==='Deck'?'deck':'eng'}">${esc(e.dept)}</span>`:''}${e.ssec?`<span class="chip sec">${esc(secLabel(e.ssec))}</span>`:e.perf?`<span class="chip">${esc(e.perf)}</span>`:''}</div>
- <div class="txt">${esc(txt)}</div>${e.stc?`<div class="s stc"><b>${stLabel(e)}:</b> ${esc(e.stc)}</div>`:''}
+ <div class="txt">${esc(txt)}</div>${e.kind==='meter'?`<div class="s"><b>${esc(meterLine(e))}</b></div>`:''}${e.stc?`<div class="s stc"><b>${stLabel(e)}:</b> ${esc(e.stc)}</div>`:''}
  <div>${e.job?`<span class="chip" data-job="${e.job}">${e.job} ${esc((e.jobTitle||'').slice(0,40))}</span>`:''}${e.job&&JST[e.jst]?`<span class="chip ${JST[e.jst][1]}">${esc(stText(e))}</span>`:''}${e.jp&&!e.ssec?'<span class="chip warn">🔗 not linked to a job</span>':''}${e.jp&&e.rep==='y'?'<span class="chip ok">in report</span>':''}${e.jp&&e.rep==='n'?'<span class="chip">not in report</span>':''}${e.kind==='spares'?`<span class="chip ${e.rpart==='part'?'warn':'ok'}" data-order="${esc(e.order)}">${esc(e.order)} ${e.svc?(e.rpart==='part'?'service partly done':'service done ✔'):(e.rpart==='part'?'partly received':'received ✔')}${e.rloc?' · '+esc(e.rloc)+' · '+esc(e.rdate||e.date):''}</span>`:''}
  ${e.pending?'<span class="chip warn">📱 on phone – not sent yet</span>':'<span class="chip ok">✓ in database</span>'}${(e.files||[]).some(f=>f.upErr)?'<span class="chip warn">photo retry pending</span>':''}${e.rejected?`<span class="chip bad">${esc(e.rejected)}</span>`:''}${e.test?'<span class="chip test">TEST</span>':''}${e.kind==='meeting'&&(e.transcript||'').length>500?`<button class="ghost sm" data-full="${e.id}">Read full transcript</button>`:''}</div>
  ${miniHTML(e)}
@@ -784,7 +1145,7 @@ function bindEntryButtons(root){root.querySelectorAll('[data-ed]').forEach(b=>b.
  }
 function editEntry(id){const e=S.entries.find(x=>x.id===id);const E={jst:e.jst||'',sub:e.sub||'',stc:e.stc||'',cdate:e.cdate||'',appr:e.appr||'',job:e.job};const ims=(e.files||[]).filter(f=>/^image\//.test(f.mime));
  const secOpts=e.kind==='update'&&e.dept?[...subsFor('1',e.dept),...subsFor('2',e.dept),['3','Contractor jobs'],['4','Class surveys']]:[];
- sheet(`<div class="h2">Edit update</div>${secOpts.length?`<label class="l">Section</label><select id="esec"><option value="">– not set –</option>${secOpts.map(([k,l])=>`<option value="${k}" ${e.ssec===k?'selected':''}>${k} ${esc(l)}</option>`).join('')}</select>`:''}<label class="l">Text</label><textarea id="etx">${esc(e.kind==='meeting'?e.transcript:e.text)}</textarea>${e.kind==='spares'?rcvFields(e,e.svc||isSvc(O[e.order])):''}
+ sheet(`<div class="h2">Edit update</div>${secOpts.length?`<label class="l">Section</label><select id="esec"><option value="">– not set –</option>${secOpts.map(([k,l])=>`<option value="${k}" ${e.ssec===k?'selected':''}>${k} ${esc(l)}</option>`).join('')}</select>`:''}<label class="l">Text</label><textarea id="etx">${esc(e.kind==='meeting'?e.transcript:e.text)}</textarea>${e.kind==='spares'?rcvFields(e,e.svc||isSvc(O[e.order])):''}${e.kind==='meter'?`<label class="l">Meter reading (units)</label><input id="emv" inputmode="decimal" value="${esc(e.reading)}"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div style="min-width:0"><label class="l">Date</label><input type="date" id="emd" value="${esc(e.rdt)}" max="${today()}"></div><div style="min-width:0"><label class="l">Time</label><input type="time" id="emt" value="${esc(e.rtm)}"></div></div>`:''}
  ${e.kind!=='meeting'&&e.job?`<label class="l">Job status</label><select id="ejs">${Object.entries(JST).map(([k,[l]])=>`<option value="${k}" ${E.jst===k?'selected':''}>${l}</option>`).join('')}</select>
   <div id="esub"><label class="l">Stage</label><select id="esb"><option value="">– choose –</option>${SUBS.map(x=>`<option ${E.sub===x?'selected':''}>${esc(x)}</option>`).join('')}</select></div>
   <div id="ecd"><label class="l">Completed on</label><input type="date" id="ecdv" value="${esc(E.cdate||today())}" max="${today()}"></div>
@@ -796,12 +1157,15 @@ function editEntry(id){const e=S.entries.find(x=>x.id===id);const E={jst:e.jst||
  if($('#ejs')){if(!E.jst)$('#ejs').value='';$('#ejs').onchange=vis;vis()}
  $('#esv').onclick=async()=>{if(e.kind==='meeting')e.transcript=$('#etx').value;else{
    const rcv=e.kind==='spares'?readRcv():null;if(typeof rcv==='string'){toast(rcv);return}
+   let mv=null;if(e.kind==='meter'){const v=$('#emv').value.replace(/[, ]/g,''),d=$('#emd').value,t=$('#emt').value;if(!/^\d+(\.\d+)?$/.test(v)||!d||!t){toast('Reading must be a number, with date and time');return}
+    const key=d+' '+t,L=mreads().filter(x=>x.id!==e.id),pv=L.filter(x=>mdt(x)<=key).pop(),nx=L.find(x=>mdt(x)>key);
+    if(pv&&+v<pv.reading){toast('Lower than the previous reading '+fnum(pv.reading)+' – check',5000);return}if(nx&&+v>nx.reading){toast('Higher than the later reading '+fnum(nx.reading)+' – check',5000);return}mv={reading:+v,rdt:d,rtm:t}}
    if($('#ejs')&&$('#ejs').value){const n={job:e.job,jst:$('#ejs').value,sub:$('#esb').value,stc:$('#estc').value.trim(),cdate:$('#ecdv').value,appr:$('#eapv').value};const bad=statusProblem(n);if(bad){toast(bad);return}
     e.jst=n.jst;e.sub=n.jst==='ip'?n.sub:'';e.stc=n.stc;e.cdate=n.jst==='co'?n.cdate:'';e.appr=n.jst==='ca'?n.appr:''}
-   const ims2=ims.filter(f=>true);const caps=[...document.querySelectorAll('[data-ecap]')].map(i=>[i.dataset.ecap,i.value.trim()]);const need=Math.min(2,ims2.length);
+   const ims2=ims.filter(f=>true);const caps=[...document.querySelectorAll('[data-ecap]')].map(i=>[i.dataset.ecap,i.value.trim()]);const need=e.kind==='meter'?0:Math.min(2,ims2.length);
    if(caps.filter(c=>c[1]).length<need){toast(need===1?'Please name the photo':'Please name at least 2 photos');return}caps.forEach(([fid,v])=>{const f=e.files.find(x=>x.fid===fid);if(f)f.cap=v});
    if($('#esec')){const v=$('#esec').value;e.ssec=v;e.sec=v?v.split('.')[0]:'';if(v)e.perf=SECS.find(x=>x[0]===e.sec)[4]}
-   if(rcv)Object.assign(e,rcv);e.text=$('#etx').value}
+   if(rcv)Object.assign(e,rcv);e.text=$('#etx').value;if(mv){Object.assign(e,mv);e.text='Shore power meter – '+MTYPE[e.mtype||'read']+': '+fnum(e.reading)+' units ('+longD(e.rdt)+' '+e.rtm+')'+(e.remark?' – '+e.remark:'')}}
   e.pending=true;e.editBy=urank()+' '+S.user.name;await saveEntry(e);closeSheet();render();sendReceive('save')}}
 /* ---------- status from timeline ---------- */
 function orderStatus(o){const u=live().filter(e=>e.kind==='spares'&&e.order===o.no).sort((a,b)=>String(a.ts).localeCompare(String(b.ts)));
@@ -818,11 +1182,11 @@ function recv(t){t=(t||'').toUpperCase();if(/CANCEL/.test(t))return 'bad';if(/NO
 /* ---------- jobs ---------- */
 let JF={q:'',perf:'',dept:''};
 function jobRow(j){const st=jobState(j.id);return `<div class="item" data-job="${j.id}" style="cursor:pointer"><span class="jid">${j.id}</span> <b>${esc(j.title)}</b><div class="xs mut">${esc(j.comp)} · ${esc(j.perf)} · ${esc(j.dept)} <span class="chip ${JST[st.jst][1]}">${esc(st.last?stText(st.last):'Not started')}</span>${OUT.has(j.id)?'<span class="chip bad">out of this dock</span>':j.flag?'<span class="chip warn">'+esc(j.flag)+'</span>':''}</div></div>`}
-function renderJobs(){let L=JF.q?search(JF.q,'jobs',300).map(x=>x.r):D.jobs.slice().sort((a,b)=>a.id.localeCompare(b.id));if(JF.perf)L=L.filter(j=>j.perf===JF.perf);if(JF.dept)L=L.filter(j=>j.dept===JF.dept);
+function renderJobs(){let L=JF.q?search(JF.q,'jobs',300).map(x=>x.r):D.jobs.slice().sort((a,b)=>a.id.localeCompare(b.id));const cl=!!JF.q&&SCLOSE;if(JF.perf)L=L.filter(j=>j.perf===JF.perf);if(JF.dept)L=L.filter(j=>j.dept===JF.dept);
  shell('Spec jobs',`${L.length} of ${D.jobs.length} · TM Master 22 Oct 2026`,`<input id="jq" placeholder="Search: ME fuel pump, pipe, 600.13…" value="${esc(JF.q)}">
  <div class="seg">${['','Yard','Service Engineer','Ship Staff'].map(p=>`<button data-jp="${p}" class="${JF.perf===p?'on':''}">${p||'All'}</button>`).join('')}</div>
  <div class="seg">${['','Deck','Engine'].map(p=>`<button data-jd="${p}" class="${JF.dept===p?'on':''}">${p||'Both depts'}</button>`).join('')}</div>
- <div class="card" style="padding:4px 14px">${L.slice(0,150).map(jobRow).join('')||'<div class="item mut">No jobs.</div>'}${L.length>150?'<div class="item xs mut">Showing first 150 – type to narrow.</div>':''}</div>`);
+ ${cl?CLOSEH:''}<div class="card" style="padding:4px 14px">${L.slice(0,150).map(jobRow).join('')||'<div class="item mut">No jobs.</div>'}${L.length>150?'<div class="item xs mut">Showing first 150 – type to narrow.</div>':''}</div>`);
  $('#jq').oninput=e=>{JF.q=e.target.value;clearTimeout(renderJobs.t);renderJobs.t=setTimeout(()=>{renderJobs();const i=$('#jq');i.focus();i.setSelectionRange(i.value.length,i.value.length)},400)};
  $('#app').querySelectorAll('[data-jp]').forEach(b=>b.onclick=()=>{JF.perf=b.dataset.jp;renderJobs()});$('#app').querySelectorAll('[data-jd]').forEach(b=>b.onclick=()=>{JF.dept=b.dataset.jd;renderJobs()})}
 function openJob(id){const j=J[id];if(!j)return;const st=jobState(id);const lo=D.orders.filter(o=>o.jobs.some(x=>x.id===id));const ents=live().filter(e=>e.job===id).sort((a,b)=>String(b.ts).localeCompare(String(a.ts)));
@@ -842,10 +1206,10 @@ function openJob(id){const j=J[id];if(!j)return;const st=jobState(id);const lo=D
  $('#jup').onclick=()=>{closeSheet();resetUpd();UPD.dept=j.dept;UPD.perf=j.perf==='Ship Staff'||j.perf==='Yard'||j.perf==='Service Engineer'?j.perf:'';UPD.job=j.id;UPD.jobTitle=j.title;UPD.step=1;navPush();S.view='update';render()}}
 /* ---------- spares ---------- */
 let SF={q:'',f:''};
-function renderSpares(){let L=SF.q?search(SF.q,'orders',300).map(x=>x.r):D.orders.slice();if(SF.f)L=L.filter(o=>orderStatus(o).cls===SF.f);
+function renderSpares(){let L=SF.q?search(SF.q,'orders',300).map(x=>x.r):D.orders.slice();const cl=!!SF.q&&SCLOSE;if(SF.f)L=L.filter(o=>orderStatus(o).cls===SF.f);
  shell('Spares & requisitions',`${L.length} · PO status + Zhoushan port list 8 Dec 2026 + ship updates`,`<input id="sq" placeholder="Search: vent fan, bearings, FDU-0231…" value="${esc(SF.q)}">
  <div class="seg">${[['','All'],['ok','Received'],['transit','For Zhoushan delivery'],['warn','Not received / pending'],['bad','Cancelled / not on port list']].map(([v,l])=>`<button data-sf="${v}" class="${SF.f===v?'on':''}">${l}</button>`).join('')}</div>
- <div class="card" style="padding:4px 14px">${L.map(o=>{const s=orderStatus(o);return `<div class="item" data-order="${esc(o.no)}" style="cursor:pointer"><span class="jid">${esc(o.no)}</span> <b>${esc(o.name)}</b><div><span class="chip ${s.cls}">${esc(s.txt)}</span><span class="xs mut">${esc(o.suppliers[0]?o.suppliers[0].name:'')}</span></div></div>`}).join('')}</div>`);
+ ${cl?CLOSEH:''}<div class="card" style="padding:4px 14px">${L.map(o=>{const s=orderStatus(o);return `<div class="item" data-order="${esc(o.no)}" style="cursor:pointer"><span class="jid">${esc(o.no)}</span> <b>${esc(o.name)}</b><div><span class="chip ${s.cls}">${esc(s.txt)}</span><span class="xs mut">${esc(o.suppliers[0]?o.suppliers[0].name:'')}</span></div></div>`}).join('')}</div>`);
  $('#sq').oninput=e=>{SF.q=e.target.value;clearTimeout(renderSpares.t);renderSpares.t=setTimeout(()=>{renderSpares();const i=$('#sq');i.focus();i.setSelectionRange(i.value.length,i.value.length)},400)};
  $('#app').querySelectorAll('[data-sf]').forEach(b=>b.onclick=()=>{SF.f=b.dataset.sf;renderSpares()})}
 /* ---------- history timelines (mails + PO sheets + ship log) ---------- */
@@ -962,11 +1326,14 @@ function renderAsk(){shell('Ask me anything','DD spec jobs · answers only from 
  <div style="display:flex;gap:8px"><input id="aq" placeholder="e.g. ER vent fans, 630.13, 600, 0178" enterkeyhint="search"><button id="amic" class="ghost" style="padding:0 14px">🎤</button><button id="ago">Ask</button></div>
  ${CHAT.length?'':`<div style="margin-top:10px">${ASK_EX.map(x=>`<span class="chip" data-ex="${esc(x)}" style="cursor:pointer">${esc(x)}</span>`).join('')}</div>`}
  <div id="chat" style="margin-top:12px">${CHAT.slice().reverse().map((c,ci)=>askBlock(c,CHAT.length-1-ci)).join('')}</div>`);
- const ask=()=>{const q=$('#aq').value.trim();if(!q)return;CHAT.push(Object.assign({q,show:12},answer(q)));renderAsk()};
+ const ask=()=>{const q=$('#aq').value.trim();if(!q)return;CHAT.push(Object.assign({q,show:12,rshow:10,oshow:6},answer(q)));renderAsk()};
  $('#ago').onclick=ask;$('#aq').onkeydown=e=>{if(e.key==='Enter')ask()};$('#app').querySelectorAll('[data-ex]').forEach(c=>c.onclick=()=>{$('#aq').value=c.dataset.ex;ask()});
  let rec=null;$('#amic').onclick=()=>{if(rec){rec.stop();return}rec=startDictation((f,i)=>{$('#aq').value=f+i},()=>{rec=null;$('#amic').textContent='🎤';if($('#aq').value.trim())ask()});if(rec)$('#amic').textContent='■';else toast('Use the mic on your keyboard')};
  const chat=$('#chat');
  chat.querySelectorAll('[data-more]').forEach(b=>b.onclick=()=>{CHAT[+b.dataset.more].show+=12;renderAsk()});
+ chat.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>{const t=document.getElementById(b.dataset.jump);if(t)t.scrollIntoView({behavior:'smooth',block:'start'})});
+ chat.querySelectorAll('[data-rmore]').forEach(b=>b.onclick=()=>{CHAT[+b.dataset.rmore].rshow+=10;renderAsk()});
+ chat.querySelectorAll('[data-omore]').forEach(b=>b.onclick=()=>{CHAT[+b.dataset.omore].oshow+=10;renderAsk()});
  chat.onclick=ajClick}
 function ajClick(e){const t=e.target.closest('[data-tab]');if(!t)return;const card=t.closest('.aj');const id=card.dataset.id,tab=t.dataset.tab;const pane=card.querySelector('.apane');
   const was=card.dataset.open===tab;card.querySelectorAll('[data-tab]').forEach(b=>b.classList.remove('on'));
@@ -974,9 +1341,13 @@ function ajClick(e){const t=e.target.closest('[data-tab]');if(!t)return;const ca
   card.dataset.open=tab;t.classList.add('on');pane.className='apane t-'+tab;pane.innerHTML=tabHTML(id,tab);bindEntryButtons(pane);fillMinis(pane);bindSr(pane);pane.querySelectorAll('[data-sradd]').forEach(b=>b.onclick=()=>{closeSheet();SRP.job=b.dataset.sradd;SRP.order='';SRP.title='';SRP.files=[];go('sradd')})}
 function updBlock(e){return `<div class="aupd"><div class="d">${esc(longD(e.date))} · ${esc(e.rank)}${e.test?' <span class="chip test">TEST</span>':''}</div>${e.job&&JST[e.jst]?`<div><span class="chip ${JST[e.jst][1]}">${esc(stText(e))}</span></div>`:''}<div class="mt">${esc(e.text||'')}</div>${e.stc?`<div class="s stc"><b>${stLabel(e)}:</b> ${esc(e.stc)}</div>`:''}
    ${miniHTML(e)}</div>`}
-function askBlock(c,ci){const L=c.jobs.slice(0,c.show);const RQ=(c.reqs||[]).filter(n=>O[n]);
+function askBlock(c,ci){const L=c.jobs.slice(0,c.show);const RQ=(c.reqs||[]).filter(n=>O[n]),OT=(c.other||[]).filter(n=>O[n]);const rs=c.rshow||10,os=c.oshow||6;
+ const more=(n,sh,k)=>n>sh?`<button class="ghost" ${k}="${ci}" style="width:100%;margin-top:8px">Show more (${n-sh} more)</button>`:'';
  return `<div class="card askq"><div class="xs mut">You asked</div><b>${esc(c.q)}</b><div class="s mut" style="margin:6px 0 4px">${esc(c.sum)}</div>
- ${RQ.map(n=>arCard(O[n])).join('')}${L.map(id=>ajCard(J[id])).join('')}${c.jobs.length>c.show?`<button class="ghost" data-more="${ci}" style="width:100%;margin-top:8px">Show more (${c.jobs.length-c.show} more)</button>`:''}</div>`}
+ <div class="stgnav"><button class="ghost sm" data-jump="aq1-${ci}">① Jobs (${c.jobs.length})</button><button class="ghost sm" data-jump="aq2-${ci}">② Reqns (${RQ.length})</button>${OT.length?`<button class="ghost sm" data-jump="aq3-${ci}">Other reqns (${OT.length})</button>`:''}</div>
+ <div class="stg s1" id="aq1-${ci}">① DD jobs <i>(${c.jobs.length})</i></div>${c.jclose?CLOSEH:''}${L.map(id=>ajCard(J[id])).join('')||'<div class="s mut">No DD spec job found for this.</div>'}${more(c.jobs.length,c.show,'data-more')}
+ <div class="stg s2" id="aq2-${ci}">② Requisitions raised for ${c.jobs.length?'these jobs':'this'} <i>(${RQ.length})</i></div>${RQ.slice(0,rs).map(n=>arCard(O[n])).join('')||'<div class="s mut">No requisition linked to these jobs.</div>'}${more(RQ.length,rs,'data-rmore')}
+ ${OT.length?`<div class="stg s3" id="aq3-${ci}">Other matching reqns <i>(${OT.length})</i> <span class="xs mut">– name matches, not linked to the jobs above</span></div>${c.oclose?CLOSEH:''}${OT.slice(0,os).map(n=>arCard(O[n])).join('')}${more(OT.length,os,'data-omore')}`:''}</div>`}
 function ajCard(j){const nr=jobOrders(j.id).length,nm=jobMails(j.id).length,nu=jobUpdates(j.id).length;
  return `<div class="aj" data-id="${j.id}" data-open=""><div class="ajt" data-job="${j.id}"><span class="jid">${j.id}</span> <b>${esc(j.title)}</b></div>
  <div class="ajb">${esc(j.brief||'')}</div>
@@ -997,20 +1368,21 @@ function askNums(q){let s=' '+String(q||'').toLowerCase().replace(/[,;:!?'"()\[\
  return {reqs:[...new Set(R)],ids:[...new Set(Jx)],ser:[...new Set(ser)],rest:s.replace(/\s+/g,' ').trim()}}
 function answer(q){const N=askNums(q);
  const viaPo=N.reqs.flatMap(p=>O[p].jobs.map(x=>x.id)).filter(x=>J[x]);
- const qq=N.rest.replace(/[.\-_\/\\]/g,' ').replace(/\b(spares?|requisitions?|reqns?|status|jobs?|who does|who|does|what|about|for|the|fdu|no|nr|number)\b/gi,' ').replace(/\s+/g,' ').trim();
- const found=qq?search(qq,'jobs',120).map(x=>x.r.id):[];
- const jobs=[...new Set(N.ids.concat(viaPo,N.ser,found))].filter(x=>J[x]);
- const jset=new Set(jobs);
- const tR=qq?search(qq,'orders',40).map(x=>x.r.no).filter(no=>!O[no].jobs.some(x=>jset.has(x.id))).slice(0,6):[];
- const reqs=[...new Set(N.reqs.concat(tR))];
- const parts=[];if(reqs.length)parts.push(reqs.length+' requisition(s)');if(jobs.length)parts.push(jobs.length+' job(s) – closest match first');
- const sum=parts.length?parts.join(' · ')+'. Tap a reqn to open it, or a tab to open a job.':'Nothing matches – try other words, a job number like 630.13 or a reqn number like 0178.';
- return {reqs,jobs,sum}}
+ const qq=N.rest.replace(/[_\\]/g,' ').replace(/\b(spares?|requisitions?|reqns?|status|jobs?|who does|who|does|what|about|for|the|fdu|no|nr|number)\b/gi,' ').replace(/\s+/g,' ').trim();
+ const fj=qq?search(qq,'jobs',120):[];const jclose=SCLOSE&&fj.length>0&&!N.ids.length&&!viaPo.length&&!N.ser.length;
+ const jobs=[...new Set(N.ids.concat(viaPo,N.ser,fj.map(x=>x.r.id)))].filter(x=>J[x]);
+ const fo=qq?search(qq,'orders',60):[];const oclose=SCLOSE&&fo.length>0;const fr=new Map(fo.map((x,i)=>[x.r.no,i]));
+ const lk=[...new Set(jobs.flatMap(id=>jobOrders(id).map(o=>o.no)))].filter(n=>!N.reqs.includes(n)).map((n,i)=>[n,fr.has(n)?fr.get(n):999+i]).sort((x,y)=>x[1]-y[1]).map(x=>x[0]);
+ const linked=[...new Set(N.reqs.concat(lk))];const lset=new Set(linked);
+ const other=fo.map(x=>x.r.no).filter(no=>!lset.has(no));
+ const parts=[];if(jobs.length)parts.push(jobs.length+' DD job(s)'+(jclose?' – closest matches':''));parts.push(linked.length+' reqn(s) raised for '+(jobs.length?'them':'it'));if(other.length)parts.push(other.length+' other matching reqn(s)');
+ const sum=jobs.length||linked.length||other.length?parts.join(' · ')+'. Tap a reqn to open it, or a tab to open a job.':'Nothing matches – try other words, a job number like 630.13 or a reqn number like 0178.';
+ return {reqs:linked,other,jobs,jclose,oclose,sum}}
 function arCard(o){const st=orderStatus(o);const lj=o.jobs.filter(x=>J[x.id]).map(x=>x.id);const sup=(o.suppliers||[]).map(x=>x.name).filter(Boolean).join(', ');const up=(o.updates||[]).slice(-1)[0];
  return `<div class="ar" data-order="${esc(o.no)}"><div class="art"><span class="jid">📦 ${esc(o.no)}</span> <b>${esc(o.name)}</b></div>
  <div style="margin:5px 0 2px"><span class="chip ${esc(st.cls||'')}">${esc(st.txt)}</span>${o.type?` <span class="chip">${esc(o.type)}</span>`:''}</div>
  ${sup?`<div class="xs mut">Supplier: ${esc(sup)}</div>`:''}${up?`<div class="xs mut">${esc(longD(up.date))}: ${esc(up.txt)}</div>`:''}
- <div class="xs" style="margin-top:3px">${lj.length?'DD job: '+lj.map(x=>`<b>${x}</b>`).join(', ')+' (below)':'<span class="mut">Not linked to a DD spec job</span>'} · <span class="mut">tap to open (P.O / Invoice)</span></div></div>`}
+ <div class="xs" style="margin-top:3px">${lj.length?'DD job: '+lj.map(x=>`<b>${x}</b>`).join(', '):'<span class="mut">Not linked to a DD spec job</span>'} · <span class="mut">tap to open (P.O / Invoice)</span></div></div>`}
 const jobOrders=id=>D.orders.filter(o=>o.jobs.some(x=>x.id===id));
 function jobUpdates(id){const re=new RegExp('(^|[^\\d.])'+id.replace('.','\\.')+'(?![\\d])');
  return live().filter(e=>e.kind!=='meeting'&&(e.job===id||re.test(String(e.text||'')))).sort((a,b)=>String(b.ts).localeCompare(String(a.ts)))}
@@ -1116,7 +1488,10 @@ function makeZip(files){const enc=new TextEncoder();const parts=[],central=[];le
   central.push(new Uint8Array(c.buffer),name);off+=30+name.length+data.length}
  const csize=central.reduce((a,x)=>a+x.length,0);const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,csize,true);e.setUint32(16,off,true);
  return new Blob([...parts,...central,new Uint8Array(e.buffer)],{type:'application/zip'})}
-async function getBlob(f){let b=await DB.get('blobs',f.fid);if(!b&&f.driveId&&navigator.onLine&&CFG.SERVER_URL){const r=await api('file',{driveId:f.driveId},180000);b=b64ToBlob(r.b64,r.mime);await DB.put('blobs',b,f.fid)}return b||null}
+async function getBlob(f,prog){let b=await DB.get('blobs',f.fid);if(!b&&f.driveId&&navigator.onLine&&CFG.SERVER_URL){
+  if(f.size>25*1048576){const parts=[];let off=0,total=f.size;while(off<total){const r=await api('fchunk',{driveId:f.driveId,start:off},300000);total=r.total;const p=b64ToBlob(r.b64,r.mime);if(!p.size)break;parts.push(p);off+=p.size;if(prog)prog(off,total)}
+   if(off<total)throw new Error('download incomplete');b=new Blob(parts,{type:f.mime||'application/octet-stream'})}
+  else{const r=await api('file',{driveId:f.driveId},180000);b=b64ToBlob(r.b64,r.mime);if(prog)prog(1,1)}await DB.put('blobs',b,f.fid)}return b||null}
 const safeName=t=>String(t||'Update').replace(/[\\/:*?"<>|\r\n\t]+/g,' ').replace(/\s+/g,' ').trim().replace(/^(.{90}).*$/,(m,x)=>x.replace(/\s+\S*$/,'')).replace(/[. ]+$/,'')||'Update';
 function photoEntries(){const a=PX.date+' '+(PX.from||'00:00'),b=(PX.date2||PX.date)+' '+(PX.to||'23:59');return live().filter(e=>e.kind==='update'&&(e.ssec||e.jp)&&(e.date+' '+e.time)>=a&&(e.date+' '+e.time)<=b&&(e.files||[]).some(f=>/^image\//.test(f.mime))).sort((a,b)=>String(a.ts).localeCompare(String(b.ts)))}
 const fsn=t=>safeName(String(t||'').replace(/\//g,'-'));
@@ -1170,10 +1545,10 @@ function renderSettings(){const all=S.entries.length;
 /* ================= home-screen layout (Chief edits, all phones get it) ================= */
 const LDEF={photo:'duke.jpg',px:50,py:50,zoom:1,photoH:230,order:['chat','sreports','meeting','timeline','spares','jobs','reports','photos','settings'],hidden:[],tileSize:'m',cols:3,textScale:100,creditSize:10.5,creditAlign:'right',swapBig:false,names:{}};
 const BUILTIN=[['ship1.jpg','Side view'],['duke.jpg','Bow quarter'],['ship3.jpg','Bow-on']];
-const BIGDEF={ask:'Ask me anything',askSub:'Jobs, spares, who does what',upd:'Update',updSub:'Voice or text + photos',jp:'Just Photos',jpSub:'Camera or gallery · comment optional'};
+const BIGDEF={ask:'Ask me anything',askSub:'Jobs, spares, who does what',upd:'Update',updSub:'Voice or text + photos',jp:'Just Photos',jpSub:'Camera or gallery · comment optional',mtr:'Shore power',mtrSub:'Daily meter reading + photo'};
 const TXTDEF={heroT:'MT Front Duke',heroS:'Second Special Survey · COSCO Zhoushan',cred1:'Conceptualized by CE',cred2:'Powered by Team Front Duke 2026'};
 const NMAX={askSub:50,updSub:50,jpSub:50,heroT:40,heroS:60,cred1:50,cred2:50};
-const TILEDEF={chat:['💬','Chat',()=>!noChat()],sreports:['📑','Service reports'],meeting:['🎙️','Daily meeting',()=>canMeeting()],timeline:['🕒','Timeline'],spares:['📦','Spares'],jobs:['🔧','Jobs'],reports:['📄','Reports'],photos:['🗂️','Extract photos',()=>canExtract()],settings:['⚙️','Settings']};
+const TILEDEF={chat:['💬','Chat',()=>!noChat()],sreports:['📑','Service reports'],meeting:['🎙️','Daily meeting'],timeline:['🕒','Timeline'],spares:['📦','Spares'],jobs:['🔧','Jobs'],reports:['📄','Reports'],photos:['🗂️','Extract photos',()=>canExtract()],settings:['⚙️','Settings']};
 let ED=null,IC=null;
 function lay(){const L=Object.assign({},LDEF,S.layout||{});const known=Object.keys(TILEDEF);
  L.order=(L.order||[]).filter(k=>known.includes(k));known.forEach(k=>{if(!L.order.includes(k))L.order.push(k)});
@@ -1190,7 +1565,8 @@ function heroHTML(L,edit){return `<div class="hero${edit?' editing':''}" id="her
 function bigHTML(L,edit){const at=edit?' data-ren="ask"':' data-go="ask"',ut=edit?' data-ren="upd"':' data-go="update"',pen=edit?'<span class="ren">✏️</span>':'';
  const a=`<button class="bigbtn ask"${at}><span class="ic">💬</span><span>${esc(tName(L,'ask'))}<small>${esc(tName(L,'askSub'))}</small></span>${pen}</button>`,u=`<button class="bigbtn upd"${ut}><span class="ic">➕</span><span>${esc(tName(L,'upd'))}<small>${esc(tName(L,'updSub'))}</small></span>${pen}</button>`;
  const jt=edit?' data-ren="jp"':' data-go="jphoto"',j=`<button class="bigbtn jp"${jt}><span class="ic">📷</span><span>${esc(tName(L,'jp'))}<small>${esc(tName(L,'jpSub'))}</small></span>${pen}</button>`;
- return `<div class="big2">${L.swapBig?u+a:a+u}${j}</div>`}
+ const mt=edit?' data-ren="mtr"':' data-go="meter"',m=`<button class="bigbtn jp mtr"${mt}><span class="ic">⚡</span><span>${esc(tName(L,'mtr'))}<small>${esc(tName(L,'mtrSub'))}</small></span>${pen}</button>`;
+ return `<div class="big2">${L.swapBig?u+a:a+u}<div class="jprow">${j}${m}</div></div>`}
 function tilesHTML(L,edit){const it=L.order.filter(k=>{const d=TILEDEF[k];return !d[2]||d[2]()}).filter(k=>edit||!L.hidden.includes(k));
  return `<div class="tiles ts-${L.tileSize}${edit?' editing':''}" id="tiles" style="grid-template-columns:repeat(${clamp(+L.cols||3,2,4)},1fr)">${it.map(k=>{const i=TILEDEF[k][0],l=esc(tName(L,k));const hid=L.hidden.includes(k);
   return edit?`<div class="tile${hid?' hid':''}" data-tid="${k}"><b>${i}</b>${l}${k==='settings'?'<span class="eye lock" title="Always shown">🔒</span>':`<span class="eye" data-eye="${k}">${hid?'🚫':'👁'}</span>`}<span class="ren">✏️</span></div>`:`<button class="tile" data-go="${k}"><b>${i}</b>${l}${k==='chat'?'<span class="tbadge" data-chatbadge style="display:none"></span>':''}</button>`}).join('')}</div>`}
@@ -1312,6 +1688,9 @@ function openIcon(){
    downloadBlob(makeZip(files),'FrontDuke_App_Icons.zip');$('#icm').insertAdjacentHTML('afterbegin','<b style="color:var(--ok)">✔ FrontDuke_App_Icons.zip downloaded.</b><br>')}
   catch(e){toast('Could not create icons: '+e.message)}b.disabled=false;b.textContent='⬇ Create icon files (zip)'}}
 /* ================= chat (one group for everyone) ================= */
+/* @all: anyone may send; reaches every ship rank + guests (not Vessel Manager, Superintendent, Yard visitor) */
+const allRecv=()=>!!S.user&&(S.user.rank==='Guest'||deptOf(S.user.rank)!=='Office');
+const forMe=e=>(e.mentions||[]).includes(S.user.rank)||((e.mentions||[]).includes('all')&&allRecv());
 const MENTION_RANKS=['Master','Chief Officer','Second Officer','Third Officer','Deck Cadet','Safety Officer','Chief Engineer','Second Engineer','Third Engineer','Fourth Engineer','Electrical Engineer'];
 const NOCHAT=['Vessel Manager','Superintendent'];const noChat=()=>!!S.user&&NOCHAT.includes(S.user.rank);
 const DOCRE=/\.(pdf|docx?)$/i;const docMime=n=>/\.pdf$/i.test(n)?'application/pdf':/\.docx$/i.test(n)?'application/vnd.openxmlformats-officedocument.wordprocessingml.document':'application/msword';
@@ -1321,12 +1700,12 @@ const isMine=e=>e.rank===urank()&&String(e.name||'').trim().toLowerCase()===Stri
 async function chatUnread(){const rd=(await DB.get('kv','chatRead'))||'';return chats().filter(e=>!e.deleted&&!isMine(e)&&String(e.ts)>rd).length}
 async function markChatRead(){const L=chats();if(L.length)await DB.put('kv',String(L[L.length-1].ts),'chatRead');updChatBadge()}
 async function updChatBadge(){const n=S.user&&D&&!noChat()?await chatUnread():0;document.querySelectorAll('[data-chatbadge]').forEach(b=>{b.textContent=n>99?'99+':String(n);b.style.display=n?'':'none'})}
-function mentionHTML(t){let h=esc(t);MENTION_RANKS.slice().sort((a,b)=>b.length-a.length).forEach(r=>{h=h.split('@'+esc(r)).join(`<b class="men">@${esc(r)}</b>`)});return h}
+function mentionHTML(t){let h=esc(t);MENTION_RANKS.slice().sort((a,b)=>b.length-a.length).forEach(r=>{h=h.split('@'+esc(r)).join(`<b class="men">@${esc(r)}</b>`)});return h.replace(/@all(?![A-Za-z])/gi,'<b class="men">@all</b>')}
 function chatMsgHTML(e,prevDate){const me=isMine(e);const can=!e.deleted&&(me||isChief());
  const day=e.date!==prevDate?`<div class="cday">${esc(longD(e.date))}</div>`:'';
  if(e.deleted)return day+`<div class="cm ${me?'me':''}"><div class="cb del">🚫 Message deleted</div></div>`;
  const ims=(e.files||[]);
- return day+`<div class="cm ${me?'me':''}" data-cid="${e.id}"><div class="cb${(e.mentions||[]).includes(S.user.rank)&&!me?' tome':''}">
+ return day+`<div class="cm ${me?'me':''}" data-cid="${e.id}"><div class="cb${forMe(e)&&!me?' tome':''}">
   <div class="cw">${me?'You':esc(e.rank+' – '+e.name)} · ${esc(e.time)}${e.test?' <span class="chip test">TEST</span>':''}</div>
   ${e.text?`<div class="ct">${mentionHTML(e.text)}</div>`:''}
   ${ims.length?`<div class="cmedia">${ims.map(f=>/^video\//.test(f.mime)?`<div class="cv" data-cvid="${f.fid}" data-e="${e.id}">🎬 Video<br><small>tap to play</small></div>`:/^image\//.test(f.mime)?`<div class="m" data-e="${e.id}" data-fid="${f.fid}">…</div>`:`<div class="cfile" data-cfile="${f.fid}" data-e="${e.id}"><b>${/pdf/.test(f.mime)?'📕':/word/.test(f.mime)?'📘':'📄'}</b><span>${esc(f.name||'file')}<small>${f.size?(f.size/1048576).toFixed(1)+' MB · ':''}tap to download</small></span></div>`).join('')}</div>`:''}
@@ -1363,9 +1742,9 @@ function bindChatList(){const cl=$('#cl');if(!cl)return;
  fillMinis(cl)}
 function refreshChat(){if(S.view!=='chat'||!$('#cl'))return;const atBottom=window.innerHeight+window.scrollY>=document.body.scrollHeight-80;$('#cl').innerHTML=chatListHTML();bindChatList();if(atBottom)scrollChat();if(document.visibilityState==='visible')markChatRead()}
 function menList(){const ta=$('#cin'),box=$('#cmen');const pre=ta.value.slice(0,ta.selectionStart);const m=pre.match(/(^|\s)@([A-Za-z ]{0,25})$/);
- if(!m){box.classList.add('hidden');return}const q=m[2].toLowerCase().trim();const L=MENTION_RANKS.filter(r=>!q||r.toLowerCase().startsWith(q)||r.toLowerCase().includes(q));
+ if(!m){box.classList.add('hidden');return}const q=m[2].toLowerCase().trim();const L=(!q||'all'.startsWith(q)?['all']:[]).concat(MENTION_RANKS.filter(r=>!q||r.toLowerCase().startsWith(q)||r.toLowerCase().includes(q)));
  if(!L.length){box.classList.add('hidden');return}
- box.innerHTML=L.map(r=>`<button data-men="${esc(r)}">@${esc(r)}</button>`).join('');box.classList.remove('hidden');
+ box.innerHTML=L.map(r=>`<button data-men="${esc(r)}">@${esc(r)}${r==='all'?' <small>– everyone onboard</small>':''}</button>`).join('');box.classList.remove('hidden');
  box.querySelectorAll('[data-men]').forEach(b=>b.onclick=()=>{const pos=ta.selectionStart;const before=ta.value.slice(0,pos).replace(/@([A-Za-z ]{0,25})$/,'@'+b.dataset.men+' ');ta.value=before+ta.value.slice(pos);CH.draft=ta.value;box.classList.add('hidden');ta.focus();ta.setSelectionRange(before.length,before.length)})}
 function pickChat(inp){inp.value='';inp.onchange=async()=>{const files=[...inp.files];for(const f of files){
   if(/^video\//.test(f.type)){if(f.size>20*1024*1024){toast('Video is over 20 MB – please send a shorter video (max 30 s)',4500);continue}
@@ -1381,7 +1760,7 @@ async function showAtt(){const box=$('#catt');if(!box)return;box.classList.toggl
  box.querySelectorAll('[data-carm]').forEach(b=>b.onclick=async()=>{await DB.del('blobs',b.dataset.carm);CH.att=CH.att.filter(f=>f.fid!==b.dataset.carm);showAtt()})}
 async function chatSend(){const ta=$('#cin');const text=ta.value.trim();if(!text&&!CH.att.length)return;
  const e={id:'c'+uid(),kind:'chat',dept:'',perf:'',job:'',jobTitle:'',status:'',rank:urank(),name:S.user.name,device:S.user.device,date:today(),time:nowTime(),ts:new Date().toISOString(),
-  text,mentions:MENTION_RANKS.filter(r=>text.includes('@'+r)),files:CH.att,test:!!S.testMode,deleted:false,pending:true,updated:Date.now()};
+  text,mentions:MENTION_RANKS.filter(r=>text.includes('@'+r)).concat(/@all(?![A-Za-z])/i.test(text)?['all']:[]),files:CH.att,test:!!S.testMode,deleted:false,pending:true,updated:Date.now()};
  try{await saveEntry(e)}catch(err){toast('Could not save on this phone: '+err.message,5000);return}
  CH.att=[];CH.draft='';ta.value='';ta.style.height='auto';showAtt();$('#cmen').classList.add('hidden');refreshChat();scrollChat();
  if(!navigator.onLine)toast('📱 No internet – message saved on this phone and will be sent automatically');sendReceive(false)}
@@ -1390,9 +1769,9 @@ let ACX=null;document.addEventListener('pointerdown',()=>{try{if(!ACX){const C=w
 function tone(){try{if(navigator.vibrate)navigator.vibrate([200,100,200]);if(!ACX)return;const t=ACX.currentTime;[[880,0],[1175,0.18],[880,0.36]].forEach(([f,d])=>{const o=ACX.createOscillator(),g=ACX.createGain();o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(0.0001,t+d);g.gain.exponentialRampToValueAtTime(0.35,t+d+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+d+0.16);o.connect(g);g.connect(ACX.destination);o.start(t+d);o.stop(t+d+0.17)})}catch(e){}}
 async function checkMentions(){if(!S.user||!D||noChat())return;let seen=await DB.get('kv','mentionSeen');
  if(seen==null){await DB.put('kv',new Date().toISOString(),'mentionSeen');return}
- const L=chats().filter(e=>!e.deleted&&!isMine(e)&&(e.mentions||[]).includes(S.user.rank)&&String(e.ts)>seen);if(!L.length)return;
+ const L=chats().filter(e=>!e.deleted&&!isMine(e)&&forMe(e)&&String(e.ts)>seen);if(!L.length)return;
  await DB.put('kv',String(L[L.length-1].ts),'mentionSeen');tone();
- const show=L.slice(-3);$('#mpop').innerHTML=`<div class="mp"><div class="mph">🔔 You were mentioned${L.length>1?' ('+L.length+')':''}</div>${show.map(e=>`<div class="mpi"><b>${esc(e.rank+' – '+e.name)}</b> <span class="xs mut">${esc(e.time)}</span><div>${mentionHTML(e.text||'(attachment)')}</div></div>`).join('')}
+ const show=L.slice(-3);$('#mpop').innerHTML=`<div class="mp"><div class="mph">🔔 ${L.every(e=>!(e.mentions||[]).includes(S.user.rank))?'Message to @all':'You were mentioned'}${L.length>1?' ('+L.length+')':''}</div>${show.map(e=>`<div class="mpi"><b>${esc(e.rank+' – '+e.name)}</b> <span class="xs mut">${esc(e.time)}</span><div>${mentionHTML(e.text||'(attachment)')}</div></div>`).join('')}
   <div style="display:flex;gap:8px;margin-top:10px"><button class="ghost" id="mpx" style="flex:1">Close</button><button id="mpo" style="flex:2">Open chat</button></div></div>`;
  $('#mpop').classList.add('show');$('#mpx').onclick=()=>$('#mpop').classList.remove('show');$('#mpo').onclick=()=>{$('#mpop').classList.remove('show');go('chat')}}
 function afterSync(){piAuto();if(noChat())dropChats();updChatBadge();checkMentions();refreshChat()}
@@ -1498,19 +1877,19 @@ function bindSr(root){root.querySelectorAll('[data-srdl]').forEach(v=>v.onclick=
  root.querySelectorAll('[data-srdel]').forEach(b=>b.onclick=async()=>{if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to delete';return}const e=S.entries.find(x=>x.id===b.dataset.srdel);e.deleted=true;e.pending=true;e.editBy=urank()+' '+S.user.name;await saveEntry(e);sendReceive(false);toast('Service report deleted');render()})}
 /* list of DD jobs (add mode) or jobs with reports (view mode) */
 function renderSreports(){const all=srs();const by={};all.forEach(e=>{const k=e.job||'GEN';(by[k]=by[k]||[]).push(e)});
- if(SRP.add){let L=SRP.q?search(SRP.q,'jobs',300).map(x=>x.r):D.jobs.slice().sort((a,b)=>a.id.localeCompare(b.id));
+ if(SRP.add){let L=SRP.q?search(SRP.q,'jobs',300).map(x=>x.r):D.jobs.slice().sort((a,b)=>a.id.localeCompare(b.id));const cl=!!SRP.q&&SCLOSE;
   shell('Add service report','Pick the DD job – or General',`<input id="srq" placeholder="Search job number or name, e.g. 600.13 or air cooler" value="${esc(SRP.q)}" enterkeyhint="search">
-  <div class="card" style="padding:4px 14px;margin-top:10px"><div class="item" data-srj="GEN" style="cursor:pointer"><b>📁 General – no DD job</b><div class="xs mut">${(by.GEN||[]).length} report(s)</div></div>
+  ${cl?CLOSEH:''}<div class="card" style="padding:4px 14px;margin-top:10px"><div class="item" data-srj="GEN" style="cursor:pointer"><b>📁 General – no DD job</b><div class="xs mut">${(by.GEN||[]).length} report(s)</div></div>
   ${L.slice(0,SRP.show).map(j=>`<div class="item" data-srj="${j.id}" style="cursor:pointer"><span class="jid">${j.id}</span> <b>${esc(j.title)}</b><div class="xs mut">${esc(j.dept)} · ${esc(j.perf)}${(by[j.id]||[]).length?` · <b>${by[j.id].length} report(s)</b>`:''}</div></div>`).join('')}
   ${L.length>SRP.show?`<button class="ghost" id="srmore" style="width:100%;margin:8px 0">Show more (${L.length-SRP.show})</button>`:''}</div>`,{back:()=>{SRP.add=false;go('home')}});
   const q=$('#srq');q.oninput=()=>{SRP.q=q.value;SRP.show=40;const pos=q.selectionStart;renderSreports();const n=$('#srq');n.focus();n.setSelectionRange(pos,pos)};
   if($('#srmore'))$('#srmore').onclick=()=>{SRP.show+=60;renderSreports()};
   $('#app').querySelectorAll('[data-srj]').forEach(b=>b.onclick=()=>openSrJob(b.dataset.srj));return}
  const keys=Object.keys(by).sort((a,b)=>a==='GEN'?1:b==='GEN'?-1:a.localeCompare(b));
- const q=SRP.q.toLowerCase().trim();const vis=keys.filter(k=>!q||(k+' '+srJobName(k)+' '+by[k].map(e=>e.title).join(' ')).toLowerCase().includes(q));
+ const q=SRP.q.trim();let vis=keys,cl=false;if(q){const r=searchCore(keys.map(k=>({r:k,f:[[norm(k+' '+srJobName(k)),6],[norm(by[k].map(e=>e.title+' '+(e.order||'')).join(' ')),3]]})),q);cl=!!(r.length&&r[0].close);vis=r.map(x=>x.r)}
  shell('Service reports',`${all.length} report(s) under ${keys.length} job(s)`,`<button id="sradd" style="width:100%">➕ Add service report</button>
  <input id="srq" placeholder="Search job or report title" value="${esc(SRP.q)}" style="margin-top:10px" enterkeyhint="search">
- ${vis.map(k=>`<div class="card srj"><div class="srjh" data-srj="${k}">${k==='GEN'?'<b>📁 General – no DD job</b>':`<span class="jid">${k}</span> <b>${esc(srJobName(k))}</b>`} <span class="xs mut">· ${by[k].length} report(s)</span></div>${by[k].map(srCard).join('')}</div>`).join('')||'<div class="card mut s">No service reports yet.</div>'}
+ ${cl?CLOSEH:''}${vis.map(k=>`<div class="card srj"><div class="srjh" data-srj="${k}">${k==='GEN'?'<b>📁 General – no DD job</b>':`<span class="jid">${k}</span> <b>${esc(srJobName(k))}</b>`} <span class="xs mut">· ${by[k].length} report(s)</span></div>${by[k].map(srCard).join('')}</div>`).join('')||'<div class="card mut s">No service reports yet.</div>'}
  ${all.length?`<div class="card"><b>⬇ Download all as one zip</b><div class="s mut">Folder per job (number + name), General for documents without a job.</div>
   <label class="l">Jobs</label><div class="seg wrap" id="srsel"><button data-srall="1" class="${Object.keys(SRP.sel).length?'':'on'}">All jobs</button>${keys.map(k=>`<button data-srk="${k}" class="${SRP.sel[k]?'on':''}">${k==='GEN'?'General':k}</button>`).join('')}</div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div style="min-width:0"><label class="l">From date (optional)</label><input type="date" id="srf" value="${SRP.from}"></div><div style="min-width:0"><label class="l">To date (optional)</label><input type="date" id="srt" value="${SRP.to}"></div></div>
