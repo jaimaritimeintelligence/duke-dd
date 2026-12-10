@@ -229,7 +229,7 @@ async function instDiag(){const el=$('#instDiag');if(!el)return;const row=(ok,t,
  $('#dcopy').onclick=()=>{const t=rep+'\n'+el.innerText.replace('Copy this check for Chief','');try{navigator.clipboard.writeText(t);toast('Copied – paste it in WhatsApp to the Chief')}catch(e){toast('Copy not allowed on this phone')}}}
 "use strict";
 /* ================= constants ================= */
-const VERSION='2.8.4';
+const VERSION='2.8.6';
 const CFG=Object.assign({SERVER_URL:'',VESSEL:'MT Front Duke'},window.APP_CONFIG||{});
 const RANKS=[['Master','Deck'],['Chief Officer','Deck'],['Second Officer','Deck'],['Third Officer','Deck'],['Deck Cadet','Deck'],['Safety Officer','Deck'],['Chief Engineer','Engine'],['Second Engineer','Engine'],['Third Engineer','Engine'],['Fourth Engineer','Engine'],['Electrical Engineer','Engine'],['ECR','Engine'],['CCR','Deck'],['Superintendent','Office'],['Yard visitor','Office']];
 const REPORT_RANKS=['Chief Engineer','Master','Chief Officer','Second Engineer','Electrical Engineer','Vessel Manager','ECR','CCR','Safety Officer'];
@@ -1001,7 +1001,7 @@ function meterLine(e){const c=mcalc().find(x=>x.e.id===e.id);if(!c)return '';con
  if(!c.i)return '⚡ '+t+' · Initial reading '+fnum(e.reading)+' units';
  return '⚡ '+t+' · '+fnum(e.reading)+' units · +'+fnum(c.units)+' units'+(c.offh?' (disconnected '+fh(c.offh)+')':' in '+fh(c.hrs))+' · cumulative '+fnum(c.cum)+' units / '+fh(c.chrs)}
 const meterOff=()=>{const L=mreads();return !!L.length&&L[L.length-1].mtype==='disc'};
-function meterDue(){if(!canMeter()||meterOff()||new Date().getHours()<9)return false;const t=today();return !mreads().some(e=>(e.rdt||e.date)===t)}
+function meterDue(){const L=mreads();if(!L.length||!canMeter()||meterOff()||new Date().getHours()<9)return false;const t=today();return !L.some(e=>(e.rdt||e.date)===t)} /* reminder only once shore power is connected (first reading entered) */
 function renderMeter(){const C=mcalc(),last=C[C.length-1],off=meterOff();if(!MR)MR={files:[],val:'',d:today(),t:nowTime(),type:off?'reco':'read'};if(off)MR.type='reco';else if(MR.type==='reco')MR.type='read';
  const ph=MR.files.filter(f=>/^image\//.test(f.mime));
  shell('Shore power meter',C.length+' reading(s)'+(off?' · DISCONNECTED':''),`
@@ -1172,8 +1172,9 @@ function orderStatus(o){const u=live().filter(e=>e.kind==='spares'&&e.order===o.
  if(u.length){const l=u[u.length-1],svc=l.svc||o.type==='SERVICE',d=l.rdate||l.date,at=l.rloc?' at '+l.rloc:'';
   if(l.rpart==='part')return {txt:(svc?'SERVICE PARTLY DONE ':'PARTLY RECEIVED ')+d+at+' – still pending: '+(l.rnote||''),src:'Ship timeline',cls:'warn'};
   return {txt:(svc&&l.rloc?'SERVICE DONE ':l.rloc?'RECEIVED ':'RECEIVED ONBOARD ')+d+at,src:'Ship timeline',cls:'ok'}}
- const up=o.updates||[];const pi=up.filter(x=>x.pal==='in'),pm=up.filter(x=>x.pal==='missing');const sw=up.filter(x=>/Swift/.test(x.src));const st=up.filter(x=>!/Swift/.test(x.src)&&!x.pal);
+ const up=o.updates||[];const pi=up.filter(x=>x.pal==='in'),pm=up.filter(x=>x.pal==='missing'),py=up.filter(x=>x.pal==='yard');const sw=up.filter(x=>/Swift/.test(x.src));const st=up.filter(x=>!/Swift/.test(x.src)&&!x.pal);
  if(pi.length&&!o.cancelled)return {txt:(o.type==='SERVICE'?'SERVICE AT ZHOUSHAN COSCO':'TO BE DELIVERED AT ZHOUSHAN COSCO')+' – office port list, ETA 8 Dec 2026',src:pi[0].src,cls:'transit'};
+ if(py.length&&!o.cancelled)return {txt:'YARD / SERVICE AT ZHOUSHAN COSCO – office order, not via port list',src:py[0].src,cls:'transit'};
  if(pm.length&&!o.cancelled)return {txt:'NOT ON ZHOUSHAN PORT LIST (ETA 8 Dec 2026) – check with office',src:pm[0].src,cls:'bad'};
  if(sw.length&&!o.cancelled)return {txt:'IN TRANSIT – Swift consolidated delivery to Zhoushan (24 Nov)',src:sw[sw.length-1].src,cls:'transit'};
  if(st.length&&!o.cancelled)return {txt:st[st.length-1].txt+' (24 Nov)',src:st[st.length-1].src,cls:/place the order/i.test(st[st.length-1].txt)?'bad':'warn'};
