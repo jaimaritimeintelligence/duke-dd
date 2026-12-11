@@ -229,7 +229,7 @@ async function instDiag(){const el=$('#instDiag');if(!el)return;const row=(ok,t,
  $('#dcopy').onclick=()=>{const t=rep+'\n'+el.innerText.replace('Copy this check for Chief','');try{navigator.clipboard.writeText(t);toast('Copied – paste it in WhatsApp to the Chief')}catch(e){toast('Copy not allowed on this phone')}}}
 "use strict";
 /* ================= constants ================= */
-const VERSION='2.8.7';
+const VERSION='2.9.0';
 const CFG=Object.assign({SERVER_URL:'',VESSEL:'MT Front Duke'},window.APP_CONFIG||{});
 const RANKS=[['Master','Deck'],['Chief Officer','Deck'],['Second Officer','Deck'],['Third Officer','Deck'],['Deck Cadet','Deck'],['Safety Officer','Deck'],['Chief Engineer','Engine'],['Second Engineer','Engine'],['Third Engineer','Engine'],['Fourth Engineer','Engine'],['Electrical Engineer','Engine'],['ECR','Engine'],['CCR','Deck'],['Superintendent','Office'],['Yard visitor','Office']];
 const REPORT_RANKS=['Chief Engineer','Master','Chief Officer','Second Engineer','Electrical Engineer','Vessel Manager','ECR','CCR','Safety Officer'];
@@ -677,7 +677,7 @@ function isChief(){return role()==='chief'}
 function editAny(){return ['chief','master','vm'].includes(role())}
 function canEdit(e){if(e.kind==='meter')return isChief();return editAny()||(e.device===S.user.device&&e.date===today())}
 function canMeeting(){return ['chief','master'].includes(role())||(role()==='crew'&&!!S.user&&!['Guest','ECR','CCR'].includes(S.user.rank)&&['Engine','Deck'].includes(deptOf(S.user.rank)))}
-function render(){if(!S.user||!D){renderLogin();return}({home:renderHome,ask:renderAsk,update:renderUpdate,meeting:renderMeeting,meter:renderMeter,photos:renderPhotos,timeline:renderTimeline,jobs:renderJobs,spares:renderSpares,reports:renderReports,settings:renderSettings,progress:renderProgress,chat:renderChat,office:renderOffice,sreports:renderSreports,sradd:renderSrAdd,jphoto:renderJP})[S.view]();navSync()}
+function render(){if(!S.user||!D){renderLogin();return}({home:renderHome,ask:renderAsk,update:renderUpdate,meeting:renderMeeting,meter:renderMeter,photos:renderPhotos,timeline:renderTimeline,jobs:renderJobs,spares:renderSpares,reports:renderReports,settings:renderSettings,progress:renderProgress,chat:renderChat,office:renderOffice,email:renderEmail,sreports:renderSreports,sradd:renderSrAdd,jphoto:renderJP})[S.view]();navSync()}
 function shell(title,sub,body,opts){opts=opts||{};const p=pending();document.body.classList.remove('chatview');
  $('#app').innerHTML=`<div class="top">${opts.back?'<button id="bk" aria-label="Back">←</button>':''}<div class="t">${esc(title)}<small>${esc(sub||'')}</small></div><button class="sync" id="sr">${S.syncing?'⟳ Syncing…':'⇅ Send / Receive'}${p?` <span class="badge">${p}</span>`:''}</button></div>
  <main>${S.testMode?'<div class="banner test">🧪 TEST MODE – everything entered now is test data and will be deleted by the Chief Engineer</div>':''}${body}</main>${opts.foot||navBar()}`;
@@ -822,11 +822,11 @@ function renderUpdate(){const u=UPD;if(!u.step)resetUpd();
   $('#un').onclick=()=>{cstop();const n=L.filter(f=>(f.cap||'').trim()).length;if(n<need){toast(need===1?'Please name the photo':'Please name at least 2 photos ('+n+' named)');return}L.forEach(f=>{f.cap=(f.cap||'').trim()});u.step=nextOf(u,6);renderUpdate()};return}
  if(u.step===7){const cur=jobState(u.job);const today_=today();
   const det=u.jst==='ip'?`<label class="l">Which stage?</label><div class="seg wrap" id="subs">${SUBS.map(x=>`<button data-sub="${esc(x)}" class="${u.sub===x?'on':''}">${esc(x)}</button>`).join('')}</div>
-   <label class="l">What is the job status now? <span id="stcreq">${u.sub?'<span class="mut">optional – stage chosen</span>':'<span class="req">required if no stage is chosen</span>'}</span></label><textarea id="stc" placeholder="e.g. Motor sent to yard workshop for bearing renewal">${esc(u.stc)}</textarea>`
-  :u.jst==='co'?`<label class="l">Completed on <span class="req">required</span></label><input type="date" id="cd" value="${esc(u.cdate||today_)}" max="${today_}">
+   <label class="l">What is the job status now? <span class="xs mut">(optional)</span></label><textarea id="stc" placeholder="e.g. Motor sent to yard workshop for bearing renewal">${esc(u.stc)}</textarea>`
+  :u.jst==='co'?`<label class="l">Completed on</label><input type="date" id="cd" value="${esc(u.cdate||today_)}" max="${today_}">
    <label class="l">Comment <span class="req">required</span></label><textarea id="stc" placeholder="e.g. Tested OK, running normal">${esc(u.stc)}</textarea>`
-  :u.jst==='ca'?`<label class="l">Reason for cancellation <span class="req">required</span></label><textarea id="stc" placeholder="Why is this job cancelled?">${esc(u.stc)}</textarea>
-   <label class="l">VM / Owner approval obtained? <span class="req">required</span></label><div class="seg" id="apr">${['Yes','No'].map(x=>`<button data-apr="${x}" class="${u.appr===x?'on':''}">${x}</button>`).join('')}</div>`
+  :u.jst==='ca'?`<label class="l">Reason for cancellation <span class="xs mut">(optional)</span></label><textarea id="stc" placeholder="Why is this job cancelled?">${esc(u.stc)}</textarea>
+   <label class="l">VM / Owner approval obtained? <span class="xs mut">(optional)</span></label><div class="seg" id="apr">${['Yes','No'].map(x=>`<button data-apr="${x}" class="${u.appr===x?'on':''}">${x}</button>`).join('')}</div>`
   :u.jst==='ns'?`<label class="l">Comment <span class="xs mut">(optional)</span></label><textarea id="stc">${esc(u.stc)}</textarea>`:'';
   shell(title,stepSub(7),stepsBar(7)+`<div class="h2">Job status</div><div class="s"><span class="jid">${u.job}</span> ${esc(u.jobTitle)}</div>
   <div class="xs mut" style="margin:4px 0 10px">Now: <b>${esc(cur.last?stText(cur.last):'Not started')}</b>${cur.last?' · '+esc(longD(cur.last.date))+' · '+esc(cur.last.rank):''}</div>
@@ -850,9 +850,8 @@ function renderUpdate(){const u=UPD;if(!u.step)resetUpd();
    try{await saveEntry(e)}catch(err){toast('Could not save on this phone: '+err.message+' – phone storage may be full',6000);$('#un').disabled=false;return}
    const ono=u.kind==='spares'?u.order:'';const wasJP=u.jp;resetUpd();UPD.step=0;S.view='timeline';render();toast(wasJP?'📱 '+jpNo(e.files.length)+' saved – sending…':'📱 Saved on this phone – sending…');if(ono&&O[ono])openOrder(ono,true);sendReceive('save')};return}}
 function statusProblem(u){if(!u.job)return '';if(!JST[u.jst])return 'Please choose the job status';
- if(u.jst==='ip'){if(!u.sub&&!(u.stc||'').trim())return 'Please choose the stage of work, or write the job status'}
- if(u.jst==='co'){if(!u.cdate)return 'Please choose the completion date';if(u.cdate>today())return 'Completion date cannot be in the future';if(!u.stc)return 'Please write a comment'}
- if(u.jst==='ca'){if(!u.stc)return 'Please write the reason for cancellation';if(!u.appr)return 'Please answer: VM / Owner approval obtained?'}
+ /* v2.8.8: comments optional for every status except Completed (comment required; date pre-filled with today) */
+ if(u.jst==='co'){if(!u.cdate)u.cdate=today();if(u.cdate>today())return 'Completion date cannot be in the future';if(!String(u.stc||'').trim())return 'Please write a comment for Completed'}
  return ''}
 function jobChoices(list,u){return `<div class="item" data-pick="GEN" style="cursor:pointer">${u.job===''&&u._picked?'✅ ':'○ '}<b>General – no spec job</b></div>`+list.map(j=>`<div class="item" data-pick="${j.id}" style="cursor:pointer">${u.job===j.id?'✅':'○'} <span class="jid">${j.id}</span> ${esc(j.title)}<div class="xs mut">${esc(j.comp)} · ${esc(j.perf)} · ${esc(j.dept)}${OUT.has(j.id)?' · out of this dock':''}</div></div>`).join('')}
 function suggestJobs(u){const txt=(u.text||'').replace(/\b(today|yesterday|given|handed|sent|to|the|yard|workshop|for|received|back|done|completed|started|we|have|has|been|and|of|from|shore|service|engineer|ship|staff|opened|closed|by|for|in|on|at|no)\b/gi,' ');
@@ -880,8 +879,8 @@ function jpBack(){JPS={files:UPD.files};resetUpd();S.view='jphoto';render()}
 function renderJP(){if(!JPS)JPS={files:[]};const fs=JPS.files;
  shell('📷 Just Photos',fs.length?jpNo(fs.length)+' · comment each photo':'Take a photo or pick from the gallery',`
  ${fs.length?'':`<div class="choice"><button id="jpc"><b>📷</b><span>Take photo<small>Opens the camera</small></span></button><button id="jpg"><b>🖼️</b><span>Pick from gallery<small>One or several photos</small></span></button></div>
- <div class="xs mut" style="margin-top:8px">Each photo needs a comment (at least 3 words). Next you choose the department, who did the work and the job.</div>`}
- <div id="jpl">${fs.map((f,i)=>`<div class="capi"><div class="ci" data-jt="${f.fid}"></div><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><label class="l" style="margin:0">Photo ${i+1}</label><span><button class="ghost sm cmic" data-jmic="${f.fid}">🎤 Talk</button> <button class="ghost sm" data-jrm="${f.fid}">✕</button></span></div><textarea data-jcap="${f.fid}" rows="2" placeholder="Comment (required, at least 3 words) – what does the photo show?">${esc(f.cap||'')}</textarea></div></div>`).join('')}</div>
+ <div class="xs mut" style="margin-top:8px">Each photo needs a comment (at least 2 words). Next you choose the department, who did the work and the job.</div>`}
+ <div id="jpl">${fs.map((f,i)=>`<div class="capi"><div class="ci" data-jt="${f.fid}"></div><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><label class="l" style="margin:0">Photo ${i+1}</label><span><button class="ghost sm cmic" data-jmic="${f.fid}">🎤 Talk</button> <button class="ghost sm" data-jrm="${f.fid}">✕</button></span></div><textarea data-jcap="${f.fid}" rows="2" placeholder="Comment (required, at least 2 words) – what does the photo show?">${esc(f.cap||'')}</textarea></div></div>`).join('')}</div>
  ${fs.length?`<div style="display:flex;gap:10px;margin-top:10px"><button id="jpc" style="flex:1">📷 Take another</button><button id="jpg" class="ghost" style="flex:1">🖼️ Gallery</button></div><div class="xs mut" style="margin-top:6px">Every photo goes into the reports with its comment. Same comment on several photos = one line in the report text, repeated under each photo in the album.</div>`:''}`,
  {back:()=>go('home'),foot:`<div class="foot"><button class="ghost" id="jpx">Cancel</button><button id="jps" ${fs.length?'':'disabled'}>Next → department</button></div>`});
  (async()=>{for(const f of fs){const b=await DB.get('blobs',f.fid);const el=$('#jpl')&&$('#jpl').querySelector(`[data-jt="${f.fid}"]`);if(b&&el){const im=document.createElement('img');im.src=URL.createObjectURL(b);im.onclick=()=>viewImg(im.src);el.appendChild(im)}}})();
@@ -899,7 +898,7 @@ function renderJP(){if(!JPS)JPS={files:[]};const fs=JPS.files;
  $('#jpx').onclick=()=>{cstop();if(!fs.length){JPS=null;go('home');return}navAsk(()=>{GUARD.jphoto.discard();go('home')})};
  $('#jps').onclick=async()=>{cstop();keep();if(!fs.length)return;$('#jps').disabled=true;
   fs.forEach(f=>{f.cap=(f.cap||'').trim()});
-  const bad=fs.findIndex(f=>jpWords(f.cap)<3);if(bad>=0){$('#jps').disabled=false;toast('Photo '+(bad+1)+': write a comment of at least 3 words',4500);const t=$('#jpl').querySelectorAll('[data-jcap]')[bad];if(t){t.focus();t.scrollIntoView({block:'center'})}return}
+  const bad=fs.findIndex(f=>jpWords(f.cap)<2);if(bad>=0){$('#jps').disabled=false;toast('Photo '+(bad+1)+': write a comment of at least 2 words',4500);const t=$('#jpl').querySelectorAll('[data-jcap]')[bad];if(t){t.focus();t.scrollIntoView({block:'center'})}return}
   resetUpd();UPD.jp=true;UPD.files=fs;UPD.step=1;JPS=null;S.view='update';render()}}
 /* link Just Photos to a job – works inside the pop-up, used from the Timeline and before reports */
 function jpLinker(list,onDone,onCancel){const L=list.map(e=>e.id);const sel=new Set();let P=null;const sheet_=html=>{sheet(html);SHC=onCancel||null};
@@ -1168,7 +1167,7 @@ function editEntry(id){const e=S.entries.find(x=>x.id===id);const E={jst:e.jst||
   <label class="l" id="estl">Comment</label><textarea id="estc">${esc(E.stc)}</textarea>`:''}
  ${ims.map((f,i)=>`<label class="l">Photo ${i+1} name</label><input data-ecap="${f.fid}" value="${esc(f.cap||'')}">`).join('')}
  <button id="esv" style="width:100%;margin-top:14px">Save change</button><div class="xs mut" style="margin-top:6px">The earlier text is kept in the history on the server.</div>`);
- bindRcv();const vis=()=>{if(!$('#ejs'))return;const v=$('#ejs').value;$('#esub').style.display=v==='ip'?'':'none';$('#ecd').style.display=v==='co'?'':'none';$('#eap').style.display=v==='ca'?'':'none';$('#estl').textContent=v==='ip'?'Job status (required)':v==='ca'?'Reason for cancellation (required)':v==='co'?'Comment (required)':'Comment (optional)'};
+ bindRcv();const vis=()=>{if(!$('#ejs'))return;const v=$('#ejs').value;$('#esub').style.display=v==='ip'?'':'none';$('#ecd').style.display=v==='co'?'':'none';$('#eap').style.display=v==='ca'?'':'none';$('#estl').textContent=v==='ip'?'Job status (optional)':v==='ca'?'Reason for cancellation (optional)':v==='co'?'Comment (required)':'Comment (optional)'};
  if($('#ejs')){if(!E.jst)$('#ejs').value='';$('#ejs').onchange=vis;vis()}
  $('#esv').onclick=async()=>{if(e.kind==='meeting')e.transcript=$('#etx').value;else{
    const rcv=e.kind==='spares'?readRcv():null;if(typeof rcv==='string'){toast(rcv);return}
@@ -1457,6 +1456,7 @@ function renderReports(){const ok=canReport();
  ${ok?'':'<div class="banner">Reports can be generated by the Chief Engineer, Master, Chief Officer, Second Engineer, Electrical Engineer and Vessel Manager. You can still see the full Timeline.</div>'}
  <div class="card"><div class="h2" style="margin-top:0">📋 Office daily report – Form 047C</div><div class="s mut">OSM Thome Dry-docking Daily Report for one date: time sheet, site team, Sections 1–4 and Section 5 photo report. The app asks the open questions first.</div>
  <button id="rO" style="width:100%;margin-top:10px" ${ok?'':'disabled'}>📋 Make office report</button></div>
+ <div class="card"><div class="h2" style="margin-top:0">✉️ Daily email – Mr. Donnie</div><div class="s mut">Daily work done email (AA Hull … HH Class) as a Word file. Lines come from the day's updates – you check each heading before it is made.</div><button id="rM" style="width:100%;margin-top:10px" ${ok?'':'disabled'}>✉️ Download today’s email</button></div>
  <div class="card"><div class="h2" style="margin-top:0">Daily reports for records</div><div class="s mut">All entries by time, with S.No, date &amp; time, rank &amp; name, description and photos. A4 portrait Word file. Meetings are included.</div>
  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><div style="min-width:0"><label class="l">From</label><input type="date" id="rf" value="${RP.from}"></div><div style="min-width:0"><label class="l">To</label><input type="date" id="rt" value="${RP.to}"></div></div>
  <div style="display:flex;gap:10px;margin-top:12px"><button id="rD" style="flex:1" ${ok?'':'disabled'}>⚓ Deck report</button><button id="rE" style="flex:1;background:var(--eng)" ${ok?'':'disabled'}>⚙️ Engine report</button></div>
@@ -1477,7 +1477,7 @@ function renderReports(){const ok=canReport();
    if(r.b64){const b=b64ToBlob(r.b64,'application/vnd.openxmlformats-officedocument.wordprocessingml.document');downloadBlob(b,r.name);m.innerHTML='✔ '+esc(r.name)+' downloaded. Also saved in Google Drive › Reports.'}
    else{m.innerHTML='✔ Report is large – <a href="'+esc(r.url)+'" target="_blank" rel="noopener">open it from Google Drive</a>'}}
   catch(e){m.textContent='Report failed: '+e.message}finally{$('#rD').disabled=$('#rE').disabled=!ok}};
- $('#rO').onclick=startOffice;$('#rD').onclick=()=>gen('Deck');$('#rE').onclick=()=>gen('Engine');
+ $('#rO').onclick=startOffice;if($('#rM'))$('#rM').onclick=()=>startEmail(null);$('#rD').onclick=()=>gen('Deck');$('#rE').onclick=()=>gen('Engine');
  const rj=$('#rj');rj.oninput=()=>{RP.job=rj.value.trim();$('#rjn').textContent=J[RP.job]?J[RP.job].title:(RP.job.length>=6?'Not a DD spec job number':'')};
  $('#app').querySelectorAll('[data-rj]').forEach(c=>c.onclick=()=>{rj.value=c.dataset.rj;rj.oninput()});
  $('#rjf').onchange=e=>{RP.jf=e.target.value};$('#rjt').onchange=e=>{RP.jt=e.target.value};
@@ -1810,7 +1810,10 @@ async function autoWeather(date){const u=`https://api.open-meteo.com/v1/forecast
  const r=await fetch(u);if(!r.ok)throw new Error('weather service '+r.status);const j=await r.json();const d=j.daily;if(!d||!d.time||!d.time.length)throw new Error('no data');
  const c=d.weather_code[0],lo=Math.round(d.temperature_2m_min[0]),hi=Math.round(d.temperature_2m_max[0]),w=Math.round(d.wind_speed_10m_max[0]);
  return `${WMO[c]||'Weather code '+c} / ${hi}°C`}
-function startOffice(){if(!canReport()){toast('Only report ranks can make the office report');return}OF={step:'date',date:today(),ts:{},site:null,siteEdited:false};go('office')}
+function startOffice(){if(!canReport()){toast('Only report ranks can make the office report');return}OF={step:'date',date:today(),ts:{},tsDay:{},site:null,siteEdited:false};go('office')}
+/* v2.8.9: every report asks the day number (pre-filled) and all 6 time sheet rows (pre-filled, Next or Skip). A filled row changed here = this day's report only; a blank row filled here = saved for all reports */
+const ofDay=o=>o.dayUser||dayOf(o.date,ofTs(o,'moored'));
+const ofTs=(o,k)=>(o.tsDay[k]||o.ts[k]||((o.data.days[o.date]||{}).ts||{})[k]||o.data.ts[k]||'');
 function renderOffice(){if(!OF){go('reports');return}const o=OF;const back=()=>{go('reports')};
  const foot=(next,lbl,extra)=>`<div class="foot">${extra||''}<button id="ofn" style="flex:2">${lbl||'Next →'}</button></div>`;
  const page=(sub,html,f)=>shell('Office report · Form 047C',sub,html,{back:o.prev||back,foot:f});
@@ -1820,8 +1823,13 @@ function renderOffice(){if(!OF){go('reports');return}const o=OF;const back=()=>{
    try{await sendReceive(false);
     if(!(await jpGate({from:o.date,to:o.date,dept:null}))){$('#ost').textContent='Stopped – the Just Photos question was closed. Tap Next to try again.';$('#ofn').disabled=false;return}await sendReceive(false);
     const r=await api('officeGet',{},60000);o.data=r.data;const day=o.data.days[o.date];o.again=!!day;o.weather=day?day.weather:'';o.site=JSON.parse(JSON.stringify(o.data.site));
-    o.tsq=TSK.map(k=>k[0]).filter(k=>!o.data.ts[k]);o.step=o.again?'again':'weather';renderOffice()}catch(e){$('#ost').textContent='Could not load: '+e.message;$('#ofn').disabled=false}};return}
- if(o.step==='again'){const s=o.data.site;page(`Day ${dayOf(o.date,o.data.ts.moored)} · ${dmyOf(o.date)}`,`<div class="banner info">A report for ${dmyOf(o.date)} was already made by ${esc(o.data.days[o.date].by)}. The same answers will be used.</div>
+    o.tsq=TSK.map(k=>k[0]);o.dayUser=(day&&day.dayNo)||'';o.step='day';renderOffice()}catch(e){$('#ost').textContent='Could not load: '+e.message;$('#ofn').disabled=false}};return}
+ if(o.step==='day'){page('Day number',`<div class="h2">Day number – ${dmyOf(o.date)}</div><div class="s mut">Counted from Day 0 = moored date${o.data.ts.moored?' ('+esc(tsShow(o.data.ts.moored))+')':''}. Change it only if this report needs another number – it changes this day's report only.</div>
+  <div style="display:flex;align-items:center;gap:8px;margin-top:10px"><b style="font-size:20px">Day</b><input id="odn" inputmode="numeric" maxlength="3" value="${esc(ofDay(o)==='--'?'':ofDay(o))}" style="width:110px;font-size:20px"></div>`,
+  foot(0,'Next →','<button class="ghost" id="ofs" style="flex:1">Skip</button>'));
+  const go2=()=>{o.step=o.again?'again':'weather';renderOffice()};
+  $('#ofs').onclick=go2;$('#ofn').onclick=()=>{const v=$('#odn').value.trim();if(v&&!/^\d{1,3}$/.test(v)){toast('Day number: digits only, e.g. 01');return}if(v){const n=v.length<2?'0'+v:v;o.dayUser=n===dayOf(o.date,ofTs(o,'moored'))?'':n}go2()};return}
+ if(o.step==='again'){const s=o.data.site;page(`Day ${ofDay(o)} · ${dmyOf(o.date)}`,`<div class="banner info">A report for ${dmyOf(o.date)} was already made by ${esc(o.data.days[o.date].by)}. The same answers will be used.</div>
   <div class="kv"><div>Weather</div><div>${esc(o.weather||'—')}</div>${SITEK.map(([k,l])=>`<div>${esc(l)}</div><div>${esc(s[k]||'—')}</div>`).join('')}${(s.other||[]).map(r=>`<div>${esc(r.d)}</div><div>${esc(r.n)}</div>`).join('')}</div>
   <div class="h2">Any changes?</div><div class="seg"><button id="agy">Yes, change</button><button id="agn" class="on">No changes</button></div>`,'');
   $('#agy').onclick=()=>{o.step='weather';renderOffice()};$('#agn').onclick=()=>{o.noSite=true;o.step=o.tsq.length?'ts':'gen';o.tsi=0;renderOffice()};return}
@@ -1829,13 +1837,14 @@ function renderOffice(){if(!OF){go('reports');return}const o=OF;const back=()=>{
   const get=async()=>{const wm=$('#owm'),wx=$('#owx');if(!wm)return;wm.textContent='Getting weather…';try{const w=await autoWeather(o.date);if(!wm.isConnected)return;wx.value=w;o.weather=w;wm.textContent='From open-meteo.com (Zhoushan). You can edit it.'}catch(e){if(wm.isConnected)wm.textContent='Could not get weather from the web – please type it.'}};
   if(!o.weather)get();$('#owr').onclick=get;$('#owx').oninput=e=>{o.weather=e.target.value};
   $('#ofn').onclick=()=>{o.weather=$('#owx').value.trim();if(!o.weather){toast('Please enter the weather');return}o.tsi=0;o.step=o.tsq.length?'ts':'site';renderOffice()};return}
- if(o.step==='ts'){const k=o.tsq[o.tsi],L=TSK.find(x=>x[0]===k)[1];const v=o.ts[k]||'';
-  page(`Time sheet ${o.tsi+1} of ${o.tsq.length}`,`<div class="h2">${esc(L)}</div><div class="s mut">Date and time (local). ${k==='moored'?'Day 0 of the report counts from this date. ':''}Once saved it stays fixed – Chief or Master can correct it in Settings.</div>
+ if(o.step==='ts'){const k=o.tsq[o.tsi],L=TSK.find(x=>x[0]===k)[1];const v=ofTs(o,k),had=!!o.data.ts[k];
+  page(`Time sheet ${o.tsi+1} of ${o.tsq.length}`,`<div class="h2">${esc(L)}</div><div class="s mut">Date and time (local). ${had?'Pre-filled – tap Next to keep it. A change here is for this day\'s report only (Chief / Master can correct it for all reports in Settings).':'Not filled yet – tap Skip if it has not happened. Once filled it is kept for all later reports.'}</div>
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><div style="min-width:0"><label class="l">Date</label><input type="date" id="otd" value="${v.slice(0,10)}" max="${today()}"></div><div style="min-width:0"><label class="l">Time</label><input type="time" id="ott" value="${v.slice(11,16)}"></div></div>`,
-   foot(0,'Save & next →','<button class="ghost" id="ofs" style="flex:1">Skip</button>'));
+   foot(0,'Next →','<button class="ghost" id="ofs" style="flex:1">Skip</button>'));
   const nxt=()=>{o.tsi++;if(o.tsi>=o.tsq.length)o.step=o.noSite?'gen':'site';renderOffice()};
-  $('#ofs').onclick=()=>{delete o.ts[k];nxt()};
-  $('#ofn').onclick=()=>{const d=$('#otd').value,t=$('#ott').value;if(!d||!t){toast('Enter both date and time, or tap Skip');return}if(d>today()){toast('Date cannot be in the future');return}o.ts[k]=d+' '+t;if(k==='moored')o.data.ts.moored=o.ts[k];nxt()};return}
+  $('#ofs').onclick=()=>{if(!had){delete o.ts[k]}nxt()};
+  $('#ofn').onclick=()=>{const d=$('#otd').value,t=$('#ott').value;if(!d&&!t){if(!had)delete o.ts[k];nxt();return}if(!d||!t){toast('Enter both date and time, or tap Skip');return}if(d>today()){toast('Date cannot be in the future');return}
+   const val=d+' '+t;if(had)o.tsDay[k]=val;else o.ts[k]=val;nxt()};return}
  if(o.step==='site'){if(!o.data.siteDone){o.step='siteAll';renderOffice();return}
   page('Site team',`<div class="h2">Any changes in site team attendance?</div><div class="kv">${SITEK.map(([k,l])=>`<div>${esc(l)}</div><div>${esc(o.site[k]||'—')}</div>`).join('')}${(o.site.other||[]).map(r=>`<div>${esc(r.d)}</div><div>${esc(r.n)}</div>`).join('')}</div>
    <div class="seg" style="margin-top:12px"><button id="scy">Yes</button><button id="scn">No</button></div>`,'');
@@ -1853,20 +1862,20 @@ function renderOffice(){if(!OF){go('reports');return}const o=OF;const back=()=>{
   $('#ofn').onclick=()=>{if(k==='other')readOth();else o.site[k]=$('#sev').value.trim();o.siteEdited=true;o.step='siteMore';renderOffice()};return}
  if(o.step==='siteMore'){page('Site team – change',`<div class="h2">Any more changes?</div><div class="seg"><button id="smy">Yes</button><button id="smn">No – save</button></div>`,'');
   $('#smy').onclick=()=>{o.step='siteTabs';renderOffice()};$('#smn').onclick=()=>{o.step='gen';renderOffice()};return}
- if(o.step==='gen'){const ts=Object.assign({},o.data.ts);TSK.forEach(([k])=>{if(!ts[k]&&o.ts[k])ts[k]=o.ts[k]});const day=dayOf(o.date,ts.moored);
+ if(o.step==='gen'){const ts={};TSK.forEach(([k])=>{ts[k]=ofTs(o,k)});const day=ofDay(o);
   const n=live().filter(e=>e.kind==='update'&&e.date===o.date&&e.ssec).length;
   page(`Day ${day} · ${dmyOf(o.date)}`,`<div class="h2">Make the report</div><div class="kv"><div>File</div><div>Form 047C - Day ${day} - ${dmyOf(o.date)} - Dry-docking Daily Report.docx</div><div>Weather</div><div>${esc(o.weather||'—')}</div>
    ${TSK.map(([k,l])=>`<div>${esc(l)}</div><div>${tsShow(ts[k])}</div>`).join('')}<div>Section updates</div><div>${n} on this phone for ${dmyOf(o.date)}</div></div>
    <div class="xs mut" style="margin-top:8px">Schedule and Finance are left empty. Photos: 2 per row, 9.1 × 6.9 cm, comment under each, grouped by sub-section in Section 5.</div><div class="xs mut" id="ogm" style="margin-top:8px"></div>`,foot(0,'📄 Make office report'));
   $('#ofn').onclick=async()=>{const m=$('#ogm');$('#ofn').disabled=true;try{m.textContent='Sending latest updates…';await sendReceive(false);m.textContent='Building the report with photos – this can take a minute…';
     const tr=await fetch('form047c.docx');if(!tr.ok)throw new Error('template file missing – upload form047c.docx to GitHub');const tb=await blobToB64(await tr.blob());
-    const r=await api('office',{date:o.date,weather:o.weather,ts:o.ts,site:o.siteEdited?o.site:null,tpl:tb},360000);o.res=r;
+    const dayTs=Object.assign({},(o.data.days[o.date]||{}).ts||{},o.tsDay);const r=await api('office',{date:o.date,weather:o.weather,ts:o.ts,tsDay:dayTs,dayNo:o.dayUser||'',site:o.siteEdited?o.site:null,tpl:tb},360000);o.res=r;
     if(r.b64)downloadBlob(b64ToBlob(r.b64,'application/vnd.openxmlformats-officedocument.wordprocessingml.document'),r.name);o.step='done';renderOffice()}
    catch(e){m.textContent='Report failed: '+e.message;$('#ofn').disabled=false}};return}
  if(o.step==='done'){const r=o.res;page('Done',`<div class="banner ok">✅ ${esc(r.name)} ${r.b64?'downloaded to this phone.':'is large – open it from Google Drive.'} Also saved in Google Drive › Reports › Office 047C.</div>
   ${r.big?`<a class="btn" href="${esc(r.url)}" target="_blank" rel="noopener" style="margin-bottom:10px">Open in Google Drive</a>`:''}
-  <button id="osc" style="width:100%">💬 Send to chat</button><div class="xs mut" style="margin-top:6px">Everyone can then tap it in Chat to download it.</div>`,`<div class="foot"><button class="ghost" id="ofn" style="flex:1">Back to Reports</button></div>`);
-  $('#ofn').onclick=()=>{OF=null;go('reports')};
+  <button id="osc" style="width:100%">💬 Send to chat</button><div class="xs mut" style="margin-top:6px">Everyone can then tap it in Chat to download it.</div><button id="oem" style="width:100%;margin-top:14px">✉️ Download today’s email</button><div class="xs mut" style="margin-top:6px">Uses the same day number, weather and site team.</div>`,`<div class="foot"><button class="ghost" id="ofn" style="flex:1">Back to Reports</button></div>`);
+  $('#ofn').onclick=()=>{OF=null;go('reports')};$('#oem').onclick=()=>{const day=ofDay(o);startEmail({date:o.date,day,weather:o.weather,site:o.site})};
   $('#osc').onclick=async()=>{const e={id:'c'+uid(),kind:'chat',dept:'',perf:'',job:'',jobTitle:'',status:'',rank:urank(),name:S.user.name,device:S.user.device,date:today(),time:nowTime(),ts:new Date().toISOString(),
     text:'📄 Office daily report: '+r.name,mentions:[],files:[{fid:'r'+uid(),name:r.name,mime:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',driveId:r.driveId,size:r.size}],test:!!S.testMode,deleted:false,pending:true,updated:Date.now()};
    await saveEntry(e);sendReceive(false);$('#osc').disabled=true;$('#osc').textContent='✔ Sent to chat';toast('Report sent to chat',3000,true)};return}}
@@ -1877,6 +1886,75 @@ async function openTsEdit(){if(!navigator.onLine){toast('Needs internet');return
 function othHTML(){return (OF.site.other||[]).map((r,i)=>`<div class="othr" style="display:grid;grid-template-columns:1fr 1fr auto;gap:6px;margin-top:6px"><input data-od="${i}" value="${esc(r.d)}" placeholder="Designation"><input data-on="${i}" value="${esc(r.n)}" placeholder="Name"><button class="ghost sm" data-orm="${i}">✕</button></div>`).join('')||'<div class="xs mut">None</div>'}
 function readOth(){const L=[];document.querySelectorAll('#oth .othr').forEach(r=>{const d=r.querySelector('[data-od]').value.trim(),n=r.querySelector('[data-on]').value.trim();if(d||n)L.push({d:d||'Other',n})});OF.site.other=L}
 function bindOth(){const b=()=>{$('#oth').innerHTML=othHTML();bindOth()};$('#oadd').onclick=()=>{readOth();OF.site.other.push({d:'',n:''});b()};document.querySelectorAll('[data-orm]').forEach(x=>x.onclick=()=>{readOth();OF.site.other.splice(+x.dataset.orm,1);b()})}
+/* ================= daily email to the Vessel Manager (Word file, built on the phone) ================= */
+let EM=null;
+const EM_HEADS=[['AA','AA) Hull'],['BB','BB) Deck Jobs – Ship Staff'],['CC','CC) Deck Jobs – Yard'],['DD','DD) Deck jobs – Owner’s contractor'],['EE','EE) Engine Jobs – Ship Yard'],['FF','FF) Engine Jobs – Ship Staff'],['GG','GG) Engine jobs – Owner’s contractor'],['HH','HH) Class – DNV']];
+const EM_TOP=[['loc','Location','text','e.g. COSCO Zhoushan shipyard Berth – no:2'],['eRep','Estimated date for completion of Repairs','date'],['eCom','Estimated date for completion of commissioning & testing','date'],['eSea','Estimated date for completion of sea trials','date'],['eDep','Estimated date for final departure from Zhoushan','date'],['dF','Draft Fwd (m)','dec'],['dA','Draft Aft (m)','dec'],['rob','ROB as at (hours, e.g. 1200)','num'],['lsfo','LSFO (MT)','dec'],['lsmgo','LSMGO (MT)','dec'],['fw','FW (MT)','dec']];
+const EM_SIG=['Thanks and best regards','Capt. Valarian Ratan Raj / CE Mr. Sethuram','Tel 1 : +870 773800 676 (Bridge/ Capt off)','Tel 2 :  +65 3165 7197  (Bridge)/ +65 3165 7198  (Capt Off)/  +65 3165 7199  (CCR)','Inmarsat C (Tlx) : 453843064 / 453843065','Email address :  master@frontduke.osmthomefleet.net','Back Up Mail :  frontduke.backup@gmail.com','CC messages : frontduke-filecopy.sea@osmthome.com'];
+const MONU=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+const emDate=d=>d?d.slice(8,10)+'-'+MONU[+d.slice(5,7)-1]+'-'+d.slice(0,4):'';
+const emDate2=d=>d?d.slice(8,10)+'-'+MONU[+d.slice(5,7)-1][0]+MONU[+d.slice(5,7)-1].slice(1).toLowerCase()+'-'+d.slice(0,4):'';
+// which heading an update belongs to: 1.1 → AA; Section 1 Yard, 2 Ship Staff, 3 Owner's contractor, 4 Class; Electrical after Engine
+function emHead(e){const s=String(e.ssec||'');if(s==='1.1')return 'AA';const sec=s.split('.')[0],dp=e.rdept||e.dept||'';if(sec==='4')return 'HH';
+ const deck=dp==='Deck';if(sec==='1')return deck?'CC':'EE';if(sec==='2')return deck?'BB':'FF';if(sec==='3')return deck?'DD':'GG';return ''}
+function emLines(date){const jpOk=e=>!e.jp||e.rep==='y'||(e.rep!=='n'&&!!e.ssec);
+ const jpCaps=e=>(e.files||[]).filter(f=>/^image\//.test(f.mime)&&String(f.cap||'').trim()).map(f=>String(f.cap).trim());
+ const L=live().filter(e=>e.kind==='update'&&e.date===date&&e.ssec&&jpOk(e)&&(!e.jp||jpCaps(e).length)&&emHead(e)).sort((a,b)=>String(a.ts).localeCompare(String(b.ts)));
+ // latest update only for each job (per heading); general lines kept once each
+ const last={};L.forEach(e=>{const h=emHead(e),k=h+'|'+(e.job&&e.job!=='GEN'?'J'+e.job:'T'+(e.jp?jpCaps(e).join('|'):String(e.text||'')).toLowerCase().replace(/\s+/g,' ').trim());last[k]=e});
+ const keep=new Set(Object.values(last));const out={};EM_HEADS.forEach(([h])=>out[h]={e:[],l:[]});
+ L.filter(e=>keep.has(e)).forEach(e=>{const h=emHead(e),grp=(e.rdept||e.dept)==='Electrical'?'l':'e',pre=e.test?'[TEST] ':'';
+  const ts=e.jp?[...new Set(jpCaps(e))]:[String(e.text||'').trim()];ts.filter(Boolean).forEach(t=>{const line=pre+t;if(!out[h][grp].includes(line))out[h][grp].push(line)})});
+ const r={};EM_HEADS.forEach(([h])=>r[h]=out[h].e.concat(out[h].l));return r}
+function startEmail(from){if(!canReport()){toast('Only report ranks can make the daily email');return}
+ EM={step:from?'day':'date',date:from?from.date:today(),day:from?from.day:'',weather:from?from.weather:'',site:from?from.site:null,data:null,top:{},vis:null,heads:null,hi:0,fromOffice:!!from};
+ if(from){EM.dayDef=from.day}go('email')}
+function emVisDefault(site){const v=[];if(site){SITEK.forEach(([k,l])=>{if(String(site[k]||'').trim())v.push({d:l,n:String(site[k]).trim()})});(site.other||[]).forEach(r=>{if(r.n||r.d)v.push({d:r.d||'',n:r.n||''})})}return v}
+function renderEmail(){if(!EM){go('reports');return}const o=EM;
+ const foot=(lbl,extra)=>`<div class="foot">${extra||''}<button id="emn" style="flex:2">${lbl||'Next →'}</button></div>`;
+ const page=(sub,html,f,bk)=>shell('Daily email · Mr. Donnie',sub,html,{back:bk||(()=>{EM=null;go('reports')}),foot:f});
+ const to=s=>{o.step=s;renderEmail()};
+ if(o.step==='date'){page('Email date',`<div class="h2">Which date is this email for?</div><input type="date" id="emd" value="${o.date}" max="${today()}"><div class="xs mut" style="margin-top:8px">All updates posted with this date go under the headings AA–HH. You can check and change every heading before the Word file is made.</div><div class="xs mut" id="ems" style="margin-top:8px"></div>`,foot());
+  $('#emn').onclick=async()=>{o.date=$('#emd').value||today();if(o.date>today()){toast('Date cannot be in the future');return}$('#emn').disabled=true;const m=$('#ems');
+   if(navigator.onLine){m.textContent='Getting latest updates, day number, weather and site team…';try{await sendReceive(false);o.data=(await api('officeGet',{},60000)).data}catch(e){o.data=null}}
+   const d=o.data,dd=d&&d.days[o.date]||{};o.dayDef=dd.dayNo||dayOf(o.date,(dd.ts||{}).moored||(d&&d.ts.moored)||'2026-12-11 10:48');o.day=o.dayDef;o.weather=dd.weather||'';o.site=d?d.site:null;
+   if(!d)toast('Offline – day number and weather from this phone only. Please check them.',4500);to('day')};return}
+ if(o.step==='day'){page('Day number',`<div class="h2">Day number – ${emDate(o.date)}</div><div class="s mut">Pre-filled${o.fromOffice?' from the office report':''}. Day 0 = 11-DEC-2026.</div><div style="display:flex;align-items:center;gap:8px;margin-top:10px"><b style="font-size:20px">Day</b><input id="emy" inputmode="numeric" maxlength="3" value="${esc(o.day==='--'?'':o.day)}" style="width:110px;font-size:20px"></div>`,foot('Next →','<button class="ghost" id="ems2" style="flex:1">Skip</button>'),o.fromOffice?null:()=>to('date'));
+  $('#ems2').onclick=()=>to('weather');$('#emn').onclick=()=>{const v=$('#emy').value.trim();if(v&&!/^\d{1,3}$/.test(v)){toast('Day number: digits only, e.g. 01');return}o.day=v?(v.length<2?'0'+v:v):o.dayDef;to('weather')};return}
+ if(o.step==='weather'){page('Weather',`<div class="h2">Weather – ${emDate(o.date)}</div><div class="s mut">Same as the office report for this date. Correct it if needed.</div><textarea id="emw" rows="2" placeholder="e.g. Slight seas, Mod wind and Cloudy skies.">${esc(o.weather)}</textarea><div class="xs mut" id="emwm" style="margin-top:6px"></div>`,foot(),()=>to('day'));
+  if(!o.weather){const wm=$('#emwm');wm.textContent='No office report weather for this date – getting it from the web…';autoWeather(o.date).then(w=>{if(!$('#emw')||$('#emw').value.trim())return;$('#emw').value=w;o.weather=w;wm.textContent='From open-meteo.com (Zhoushan). You can edit it.'}).catch(()=>{if($('#emwm'))wm.textContent='Could not get weather from the web – please type it.'})}
+  $('#emn').onclick=()=>{o.weather=$('#emw').value.trim();if(!o.weather){toast('Please enter the weather');return}to('top')};return}
+ if(o.step==='top'){page('Vessel details',`<div class="h2">Today's details</div><div class="s mut">Typed fresh each day. Leave a box empty if not known – it stays empty in the email.</div>
+   ${EM_TOP.map(([k,l,t,ph])=>`<label class="l">${esc(l)}</label><input id="emt_${k}" ${t==='date'?'type="date"':t==='text'?'':'inputmode="decimal"'} value="${esc(o.top[k]||'')}" placeholder="${esc(ph||'')}">`).join('')}`,foot(),()=>to('weather'));
+  $('#emn').onclick=()=>{for(const [k,l,t] of EM_TOP){const v=$('#emt_'+k).value.trim();if(v&&(t==='dec'||t==='num')&&!/^\d+(\.\d+)?$/.test(v)){toast(l+': numbers only');return}o.top[k]=v}if(!o.vis)o.vis=emVisDefault(o.site);to('vis')};return}
+ if(o.step==='vis'){const rows=()=>o.vis.map((r,i)=>`<div class="emv" style="display:grid;grid-template-columns:1fr 1fr auto;gap:6px;margin-top:6px"><input data-vd="${i}" value="${esc(r.d)}" placeholder="Designation / company"><input data-vn="${i}" value="${esc(r.n)}" placeholder="Name"><button class="ghost sm" data-vrm="${i}">✕</button></div>`).join('')||'<div class="xs mut">None</div>';
+  page('Visitors',`<div class="h2">Following visitors attended vessel</div><div class="s mut">From the office report site team. Add service engineers, yard SRM and other visitors of today.</div><div id="emvl">${rows()}</div><button class="ghost sm" id="emva" style="margin-top:8px">+ Add visitor</button>`,foot(),()=>{rd();to('top')});
+  const rd=()=>{const L=[];document.querySelectorAll('#emvl .emv').forEach(r=>{L.push({d:r.querySelector('[data-vd]').value.trim(),n:r.querySelector('[data-vn]').value.trim()})});o.vis=L};
+  const bind=()=>{document.querySelectorAll('[data-vrm]').forEach(x=>x.onclick=()=>{rd();o.vis.splice(+x.dataset.vrm,1);$('#emvl').innerHTML=rows();bind()})};bind();
+  $('#emva').onclick=()=>{rd();o.vis.push({d:'',n:''});$('#emvl').innerHTML=rows();bind();const q=document.querySelectorAll('[data-vd]');q[q.length-1].focus()};
+  $('#emn').onclick=()=>{rd();o.vis=o.vis.filter(r=>r.d||r.n);if(!o.heads){const L=emLines(o.date);o.heads={};EM_HEADS.forEach(([h])=>o.heads[h]=L[h].join('\n'))}o.hi=0;to('head')};return}
+ if(o.step==='head'){const [h,l]=EM_HEADS[o.hi];const n=o.heads[h].split('\n').filter(x=>x.trim()).length;
+  page(`Heading ${o.hi+1} of ${EM_HEADS.length}`,`<div class="h2">${esc(l)}</div><div class="s mut">${n?n+' line'+(n>1?'s':'')+' from today\'s updates (latest update of each job).':'No updates for this heading – it will show NIL.'} One line per job. Edit, delete or add lines. Empty = NIL.</div><textarea id="emh" rows="10" style="font-size:15px">${esc(o.heads[h])}</textarea>`,foot(o.hi<EM_HEADS.length-1?'Next →':'Review →'),()=>{o.heads[h]=$('#emh').value;if(o.hi){o.hi--;renderEmail()}else to('vis')});
+  $('#emn').onclick=()=>{o.heads[h]=$('#emh').value;if(o.hi<EM_HEADS.length-1){o.hi++;renderEmail()}else to('gen')};return}
+ if(o.step==='gen'){const name=`Front Duke Daily Email - Day ${o.day} - ${emDate(o.date)}.docx`;
+  page(`Day ${o.day} · ${emDate(o.date)}`,`<div class="h2">Make the email</div><div class="kv"><div>File</div><div>${esc(name)}</div><div>Weather</div><div>${esc(o.weather)}</div><div>Visitors</div><div>${o.vis.length}</div>${EM_HEADS.map(([h,l])=>{const n=o.heads[h].split('\n').filter(x=>x.trim()).length;return `<div>${esc(l)}</div><div>${n||'NIL'}</div>`}).join('')}</div><div class="xs mut" style="margin-top:8px">Word file on this phone. Open it, select all, copy and paste into the email.</div>`,foot('✉️ Download today’s email'),()=>{o.hi=EM_HEADS.length-1;to('head')});
+  $('#emn').onclick=()=>{downloadBlob(emDocx(o),name);toast('✔ '+name+' downloaded',3500,true)};return}}
+function emText(o){const t=o.top,v=(x,u)=>x?x+(u||''):'';const P=[];const b=()=>P.push('');
+ P.push('Dear Mr. Donnie');b();P.push('Good day ,');b();P.push(`Please find Front Duke, daily work done report at COSCO Zhoushan shipyard: Day ${o.day}   ${emDate(o.date)}`);b();
+ P.push('Day: '+o.day,'-----------','Vessel: M.T. Front Duke','Date: '+emDate(o.date),'Location: '+v(t.loc),'Estimated date for completion of Repairs: '+emDate2(t.eRep),'Estimated date for completion of commissioning & testing: '+emDate2(t.eCom),'Estimated date for completion of sea trials: '+emDate2(t.eSea),'Estimated date for final departure from Zhoushan: '+emDate2(t.eDep));b();
+ P.push('Weather- '+o.weather);b();P.push(`Drafts: Fwd. - ${v(t.dF,' m')}, Aft- ${v(t.dA,' m')}`);b();
+ P.push('ROB: '+v(t.rob,' Hours'),'LSFO: '+v(t.lsfo,' MT'),'LSMGO: '+v(t.lsmgo,' MT'),'FW: '+v(t.fw,' MT'));b();
+ P.push('Following visitors attended vessel');b();(o.vis.length?o.vis.map(r=>r.d&&r.n?r.d+': '+r.n+'.':(r.d||r.n)):['NIL']).forEach(x=>P.push(x));b();
+ EM_HEADS.forEach(([h,l])=>{P.push({b:l});const L=o.heads[h].split('\n').map(x=>x.trim()).filter(Boolean);(L.length?L:['NIL']).forEach(x=>P.push(x));b()});
+ b();EM_SIG.forEach(x=>P.push(x));return P}
+function emDocx(o){const X=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');const enc=new TextEncoder();
+ const para=p=>{const bold=typeof p==='object',t=bold?p.b:p;return t===''?'<w:p/>':`<w:p><w:r>${bold?'<w:rPr><w:b/></w:rPr>':''}<w:t xml:space="preserve">${X(t)}</w:t></w:r></w:p>`};
+ const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${emText(o).map(para).join('')}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+ const sty=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri" w:eastAsia="Calibri"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="en-GB"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>`;
+ const ct=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`;
+ const rels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`;
+ const drels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+ return new Blob([makeZip([{name:'[Content_Types].xml',data:enc.encode(ct)},{name:'_rels/.rels',data:enc.encode(rels)},{name:'word/document.xml',data:enc.encode(doc)},{name:'word/_rels/document.xml.rels',data:enc.encode(drels)},{name:'word/styles.xml',data:enc.encode(sty)}])],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})}
 /* ================= service reports (documents under DD jobs) ================= */
 let SRP={q:'',add:false,job:null,order:'',title:'',files:[],sel:{},from:'',to:'',show:40};
 function srBack(){if(SRP.order){const no=SRP.order;SRP.order='';go('spares');openOrder(no);PIT='S';return true}return false}
