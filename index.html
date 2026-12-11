@@ -229,7 +229,7 @@ async function instDiag(){const el=$('#instDiag');if(!el)return;const row=(ok,t,
  $('#dcopy').onclick=()=>{const t=rep+'\n'+el.innerText.replace('Copy this check for Chief','');try{navigator.clipboard.writeText(t);toast('Copied – paste it in WhatsApp to the Chief')}catch(e){toast('Copy not allowed on this phone')}}}
 "use strict";
 /* ================= constants ================= */
-const VERSION='2.9.1';
+const VERSION='2.9.2';
 const CFG=Object.assign({SERVER_URL:'',VESSEL:'MT Front Duke'},window.APP_CONFIG||{});
 const RANKS=[['Master','Deck'],['Chief Officer','Deck'],['Second Officer','Deck'],['Third Officer','Deck'],['Deck Cadet','Deck'],['Safety Officer','Deck'],['Chief Engineer','Engine'],['Second Engineer','Engine'],['Third Engineer','Engine'],['Fourth Engineer','Engine'],['Electrical Engineer','Engine'],['ECR','Engine'],['CCR','Deck'],['Superintendent','Office'],['Yard visitor','Office']];
 const REPORT_RANKS=['Chief Engineer','Master','Chief Officer','Second Engineer','Electrical Engineer','Vessel Manager','ECR','CCR','Safety Officer'];
@@ -276,7 +276,7 @@ function setData(raw){D=typeof raw==='string'?JSON.parse(raw):raw;J={};O={};D.jo
  motors:D.motors.map(m=>({r:m,f:[[norm(m.motor+' '+m.job+' '+m.std+' '+m.po),5]]})),
  msgs:(D.msgs||[]).map(m=>({r:m,f:[[norm(m.subj+' '+m.pos.join(' ')+' '+m.jobs.join(' ')),5],[norm(m.frm),2],[norm(m.text),1]]})),docs:D.docs.map(d=>({r:d,f:[[norm(d.text),1]]})),entries:[]}}
 function rebuildEntryIdx(){if(!IDX)return;IDX.entries=live().map(e=>({r:e,f:[[norm((e.text)+' '+(e.transcript||'')+' '+(e.job||'')+' '+(e.jobTitle||'')+' '+(e.order||'')),3],[norm(e.rank+' '+e.name),1]]}))}
-const live=()=>S.entries.filter(e=>!e.deleted&&e.kind!=='chat'&&e.kind!=='sreport'&&e.kind!=='podoc');
+const NOTL={chat:1,sreport:1,podoc:1,mday:1,mdoc:1,emarr:1};const live=()=>S.entries.filter(e=>!e.deleted&&!NOTL[e.kind]);
 const pending=()=>S.entries.filter(e=>e.pending).length+0;
 /* ================= search engine (records) ================= */
 /* v2.8.4 search: marine short forms (first term of each group = full name) + closest matches (spelling mistakes, part words) */
@@ -568,7 +568,7 @@ async function sendReceive(manual){const saveMode=manual==='save';if(saveMode)ma
   if(manual)toast(`✅ Sent updates to CE Sethu Database successfully\n(${sent} update(s) sent${up?', '+up+' photo/file(s)':''}, ${dn} received)`+ff,4500,true);
   else if(wantMsg)toast('✅ Update sent to CE Sethu Database successfully'+ff,4000,true);
  }catch(err){if(manual||wantMsg)toast('📱 Your update is SAFE on this phone.\nNot sent yet ('+String(err.message||err).slice(0,60)+').\nIt will be sent automatically – or press Send / Receive later.',6000)}
- finally{S.syncing=false;if(['home','timeline','spares','jobs','progress'].includes(S.view)&&!$('#sheet').classList.contains('show')&&!(S.view==='home'&&ED))render();else renderTop();if(S.manualAfter){S.manualAfter=false;setTimeout(()=>sendReceive(true),50)}else if(S.saveAfter){setTimeout(()=>sendReceive('save'),50)}}}
+ finally{S.syncing=false;if((['home','timeline','spares','jobs','progress'].includes(S.view)||(S.view==='meeting'&&!MT&&!MREC&&(MTAB==='rec'||(MTAB==='docs'&&!(MD&&(MD.files.length||MD.note))))))&&!$('#sheet').classList.contains('show')&&!(S.view==='home'&&ED))render();else renderTop();if(S.manualAfter){S.manualAfter=false;setTimeout(()=>sendReceive(true),50)}else if(S.saveAfter){setTimeout(()=>sendReceive('save'),50)}}}
 /* 17:00 daily reminder (in-app, every login, phone clock): until the phone has synced after 17:00; "Later" asks again in 1 hour */
 function syncNagDue(){if(!S.user||MREC)return false;const n=new Date();if(n.getHours()<17)return false;const t17=new Date(n.getFullYear(),n.getMonth(),n.getDate(),17,0,0).getTime();if((S.lastSync||0)>=t17)return false;let s=0;try{s=+localStorage.getItem('fd_nag_snooze')||0}catch(e){}return Date.now()>=s}
 function syncNag(){if(!syncNagDue()||document.visibilityState!=='visible'||$('#sheet').classList.contains('show'))return;try{localStorage.setItem('fd_nag_snooze',String(Date.now()+3600e3))}catch(e){}
@@ -1066,8 +1066,8 @@ async function meterReport(){const m=$('#mrepm'),b=$('#mrep');b.disabled=true;
 let MZ={from:'',to:''};
 const meets=()=>S.entries.filter(e=>e.kind==='meeting'&&!e.deleted).sort((a,b)=>String(b.ts).localeCompare(String(a.ts)));
 const mb=n=>(n/1048576).toFixed(1)+' MB';
-function renderMeetList(){const L=meets();
- shell('Daily meeting',L.length+' meeting(s) · recordings for everyone',`${canMeeting()?'<button id="mnew" style="width:100%">🎙️ Record / add today\'s meeting</button>':''}
+function renderMeetList(){if(MTAB==='docs'){renderMeetDocs();return}if(MTAB==='yard'){renderMeetYard();return}const L=meets();
+ shell('Daily meeting',L.length+' meeting(s) · recordings for everyone',`${mtabs()}${canMeeting()?'<button id="mnew" style="width:100%">🎙️ Record / add today\'s meeting</button>':''}
  ${L.map(e=>{const au=(e.files||[]).filter(f=>f.voice||/^audio/.test(f.mime)),tr=(e.files||[]).filter(f=>f.tr);
   return `<div class="card mtg" data-mid="${e.id}"><b>${esc(longD(e.date))} · ${esc(e.time)}</b><div class="xs mut">${esc(e.rank+' – '+e.name)}${e.test?' <span class="chip test">TEST</span>':''}</div>
   ${au.map(f=>`<div class="mau" data-af="${f.fid}"><div class="s">🎙️ ${esc(f.name)} <span class="xs mut">${f.size?mb(f.size):''}</span></div><div class="mpl" data-pl="${f.fid}"></div>
@@ -1078,7 +1078,7 @@ function renderMeetList(){const L=meets();
  ${L.length?`<div class="card"><b>⬇ Zip of recordings + transcripts</b><div class="s mut">All meetings between the two dates (leave empty for all).</div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><div style="min-width:0"><label class="l">From</label><input type="date" id="mzf" value="${MZ.from}"></div><div style="min-width:0"><label class="l">To</label><input type="date" id="mzt" value="${MZ.to}"></div></div>
   <button id="mzip" style="width:100%;margin-top:10px">⬇ Create zip</button><div class="xs mut" id="mzm" style="margin-top:6px">Recordings not yet on this phone are downloaded first (needs internet).</div></div>`:''}`,{back:()=>go('home')});
- const root=$('#app');bindEntryButtons(root);if($('#mnew'))$('#mnew').onclick=()=>{MT={files:[],text:''};renderMeeting()};
+ const root=$('#app');bindEntryButtons(root);bindMtabs();if($('#mnew'))$('#mnew').onclick=()=>{MT={files:[],text:''};renderMeeting()};
  const fOf=fid=>{for(const e of L)for(const f of e.files||[])if(f.fid===fid)return [e,f];return []};
  const local=async()=>{for(const x of root.querySelectorAll('[data-mrm]')){const [,f]=fOf(x.dataset.mrm);x.classList.toggle('hidden',!(f.driveId&&await DB.get('blobs',f.fid)))}};local();
  const fetchB=async(b,fid)=>{const [,f]=fOf(fid);const t=b.textContent;b.disabled=true;try{return await getBlob(f,(d,n)=>{b.textContent='⬇ '+Math.round(100*d/n)+'%'})}catch(e){toast('Could not download: '+e.message,5000);return null}finally{b.disabled=false;b.textContent=t;local()}};
@@ -1865,17 +1865,17 @@ function renderOffice(){if(!OF){go('reports');return}const o=OF;const back=()=>{
  if(o.step==='gen'){const ts={};TSK.forEach(([k])=>{ts[k]=ofTs(o,k)});const day=ofDay(o);
   const n=live().filter(e=>e.kind==='update'&&e.date===o.date&&e.ssec).length;
   page(`Day ${day} · ${dmyOf(o.date)}`,`<div class="h2">Make the report</div><div class="kv"><div>File</div><div>Form 047C - Day ${day} - ${dmyOf(o.date)} - Dry-docking Daily Report.docx</div><div>Weather</div><div>${esc(o.weather||'—')}</div>
-   ${TSK.map(([k,l])=>`<div>${esc(l)}</div><div>${tsShow(ts[k])}</div>`).join('')}<div>Section updates</div><div>${n} on this phone for ${dmyOf(o.date)}</div></div>
+   ${TSK.map(([k,l])=>`<div>${esc(l)}</div><div>${tsShow(ts[k])}</div>`).join('')}<div>Section updates</div><div>${n} on this phone for ${dmyOf(o.date)}</div><div>Yard team &amp; contractors</div><div>${(()=>{const A=attRows(o.date),L=A.yard.concat(A.con);return L.length?esc(L.map(attLine).join(' · '))+' <span class="xs mut">(Daily meeting – added to Other)</span>':'— none ticked in Daily meeting —'})()}</div></div>
    <div class="xs mut" style="margin-top:8px">Schedule and Finance are left empty. Photos: 2 per row, 9.1 × 6.9 cm, comment under each, grouped by sub-section in Section 5.</div><div class="xs mut" id="ogm" style="margin-top:8px"></div>`,foot(0,'📄 Make office report'));
   $('#ofn').onclick=async()=>{const m=$('#ogm');$('#ofn').disabled=true;try{m.textContent='Sending latest updates…';await sendReceive(false);m.textContent='Building the report with photos – this can take a minute…';
     const tr=await fetch('form047c.docx');if(!tr.ok)throw new Error('template file missing – upload form047c.docx to GitHub');const tb=await blobToB64(await tr.blob());
-    const dayTs=Object.assign({},(o.data.days[o.date]||{}).ts||{},o.tsDay);const r=await api('office',{date:o.date,weather:o.weather,ts:o.ts,tsDay:dayTs,dayNo:o.dayUser||'',site:o.siteEdited?o.site:null,tpl:tb},360000);o.res=r;
+    const dayTs=Object.assign({},(o.data.days[o.date]||{}).ts||{},o.tsDay);const A=attRows(o.date);const r=await api('office',{date:o.date,weather:o.weather,ts:o.ts,tsDay:dayTs,dayNo:o.dayUser||'',site:o.siteEdited?o.site:null,att:A.yard.concat(A.con),tpl:tb},360000);o.res=r;
     if(r.b64)downloadBlob(b64ToBlob(r.b64,'application/vnd.openxmlformats-officedocument.wordprocessingml.document'),r.name);o.step='done';renderOffice()}
    catch(e){m.textContent='Report failed: '+e.message;$('#ofn').disabled=false}};return}
  if(o.step==='done'){const r=o.res;page('Done',`<div class="banner ok">✅ ${esc(r.name)} ${r.b64?'downloaded to this phone.':'is large – open it from Google Drive.'} Also saved in Google Drive › Reports › Office 047C.</div>
   ${r.big?`<a class="btn" href="${esc(r.url)}" target="_blank" rel="noopener" style="margin-bottom:10px">Open in Google Drive</a>`:''}
   <button id="osc" style="width:100%">💬 Send to chat</button><div class="xs mut" style="margin-top:6px">Everyone can then tap it in Chat to download it.</div><button id="oem" style="width:100%;margin-top:14px">✉️ Download today’s email</button><div class="xs mut" style="margin-top:6px">Uses the same day number, weather and site team.</div>`,`<div class="foot"><button class="ghost" id="ofn" style="flex:1">Back to Reports</button></div>`);
-  $('#ofn').onclick=()=>{OF=null;go('reports')};$('#oem').onclick=()=>{const day=ofDay(o);startEmail({date:o.date,day,weather:o.weather,site:o.site})};
+  $('#ofn').onclick=()=>{OF=null;go('reports')};$('#oem').onclick=()=>{const day=ofDay(o);startEmail({date:o.date,day,weather:o.weather,site:o.site,data:(o.res&&o.res.data)||o.data})};
   $('#osc').onclick=async()=>{const e={id:'c'+uid(),kind:'chat',dept:'',perf:'',job:'',jobTitle:'',status:'',rank:urank(),name:S.user.name,device:S.user.device,date:today(),time:nowTime(),ts:new Date().toISOString(),
     text:'📄 Office daily report: '+r.name,mentions:[],files:[{fid:'r'+uid(),name:r.name,mime:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',driveId:r.driveId,size:r.size}],test:!!S.testMode,deleted:false,pending:true,updated:Date.now()};
    await saveEntry(e);sendReceive(false);$('#osc').disabled=true;$('#osc').textContent='✔ Sent to chat';toast('Report sent to chat',3000,true)};return}}
@@ -1886,6 +1886,70 @@ async function openTsEdit(){if(!navigator.onLine){toast('Needs internet');return
 function othHTML(){return (OF.site.other||[]).map((r,i)=>`<div class="othr" style="display:grid;grid-template-columns:1fr 1fr auto;gap:6px;margin-top:6px"><input data-od="${i}" value="${esc(r.d)}" placeholder="Designation"><input data-on="${i}" value="${esc(r.n)}" placeholder="Name"><button class="ghost sm" data-orm="${i}">✕</button></div>`).join('')||'<div class="xs mut">None</div>'}
 function readOth(){const L=[];document.querySelectorAll('#oth .othr').forEach(r=>{const d=r.querySelector('[data-od]').value.trim(),n=r.querySelector('[data-on]').value.trim();if(d||n)L.push({d:d||'Other',n})});OF.site.other=L}
 function bindOth(){const b=()=>{$('#oth').innerHTML=othHTML();bindOth()};$('#oadd').onclick=()=>{readOth();OF.site.other.push({d:'',n:''});b()};document.querySelectorAll('[data-orm]').forEach(x=>x.onclick=()=>{readOth();OF.site.other.splice(+x.dataset.orm,1);b()})}
+/* ================= Daily meeting tabs: documents & photos, yard team & contractors (v2.9.2) ================= */
+let MTAB='rec',MD=null,MY=null;
+const mtabs=()=>`<div class="seg mtabs" style="margin:0 0 10px"><button data-mtab="rec" class="${MTAB==='rec'?'on':''}">🎙️ Meetings</button><button data-mtab="docs" class="${MTAB==='docs'?'on':''}">📎 Docs &amp; photos</button><button data-mtab="yard" class="${MTAB==='yard'?'on':''}">👷 Yard team</button></div>`;
+const bindMtabs=()=>document.querySelectorAll('[data-mtab]').forEach(b=>b.onclick=()=>{MTAB=b.dataset.mtab;renderMeetList()});
+const ATT_DEF=['Yard SRM','Yard Safety Officer','Yard Supervisor'];
+// attendance for a date: the latest save for that date; if none, the latest earlier list with everyone ticked (untick who did not come)
+function attFor(date){const L=S.entries.filter(e=>e.kind==='mday'&&!e.deleted&&e.date<=date).sort((a,b)=>(a.date+a.ts).localeCompare(b.date+b.ts));
+ const cp=r=>({d:String(r.d||''),n:String(r.n||''),on:r.on!==false});const ex=L.filter(e=>e.date===date).pop();
+ if(ex)return {yard:(ex.yard||[]).map(cp),con:(ex.con||[]).map(cp),saved:ex};const pv=L.pop();
+ if(pv)return {yard:(pv.yard||[]).map(r=>({...cp(r),on:true})),con:(pv.con||[]).map(r=>({...cp(r),on:true})),saved:null,from:pv.date};
+ return {yard:ATT_DEF.map(d=>({d,n:'',on:true})),con:[],saved:null}}
+// ticked rows with a name (yard) / company or name (contractors)
+function attRows(date){const a=attFor(date);return {yard:a.yard.filter(r=>r.on&&r.n.trim()).map(r=>({d:r.d.trim(),n:r.n.trim()})),con:a.con.filter(r=>r.on&&(r.d.trim()||r.n.trim())).map(r=>({d:r.d.trim(),n:r.n.trim()}))}}
+const attLine=r=>r.d&&r.n?r.d+': '+r.n:(r.d||r.n);
+function renderMeetYard(){if(!MY||MY.date>today())MY={date:today()};const can=canMeeting();
+ if(!MY.rows){const a=attFor(MY.date);MY.rows={yard:a.yard,con:a.con};MY.info=a.saved?`Saved by ${a.saved.rank} – ${a.saved.name} at ${a.saved.time}.`:a.from?`Carried from ${longD(a.from)} – everyone ticked. Untick who did not come, then Save.`:'Not filled yet. Enter the names once – they are carried to the next days.'}
+ const row=(g,r,i)=>`<div class="attr" data-g="${g}" style="display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)"><input type="checkbox" data-on="${i}" ${r.on?'checked':''} ${can?'':'disabled'} style="width:24px;height:24px"><div style="min-width:0;display:grid;gap:4px"><input data-d="${i}" value="${esc(r.d)}" placeholder="${g==='yard'?'Designation':'Company'}" ${can?'':'disabled'} style="font-size:14px;padding:6px 10px"><input data-n="${i}" value="${esc(r.n)}" placeholder="${g==='yard'?'Name':'Name / purpose'}" ${can?'':'disabled'}></div>${can?`<button class="ghost sm" data-rm="${i}">✕</button>`:'<span></span>'}</div>`;
+ shell('Daily meeting','Yard team & contractors attending',`${mtabs()}
+  <div class="card"><label class="l" style="margin-top:0">Date</label><input type="date" id="myd" value="${MY.date}" max="${today()}"><div class="xs mut" style="margin-top:6px">${esc(MY.info)}</div></div>
+  <div class="card"><b>👷 Yard team</b><div class="xs mut">Ticked = attended on this date. Names are carried every day.</div><div id="myy">${MY.rows.yard.map((r,i)=>row('yard',r,i)).join('')||'<div class="xs mut">None</div>'}</div>${can?'<button class="ghost sm" id="myya" style="margin-top:8px">+ Add yard person</button>':''}</div>
+  <div class="card"><b>🧰 Contractors / visitors</b><div class="xs mut">E.g. Safinah, Jotun, Frese, service engineers. Carried every day – untick on days they do not come, ✕ when they have left for good.</div><div id="myc">${MY.rows.con.map((r,i)=>row('con',r,i)).join('')||'<div class="xs mut">None</div>'}</div>${can?'<button class="ghost sm" id="myca" style="margin-top:8px">+ Add contractor</button>':''}</div>
+  <div class="xs mut">Used in the office report (site team – Other) and the daily email (Meetings &amp; Visitors, Contractors) for this date.</div>`,
+  {back:()=>{MY=null;MTAB='rec';go('home')},foot:can?`<div class="foot"><button id="mysave" style="flex:1">✔ Save for ${esc(dmyOf(MY.date))}</button></div>`:''});
+ bindMtabs();
+ const rd=()=>{['yard','con'].forEach(g=>{MY.rows[g]=[...document.querySelectorAll(`.attr[data-g="${g}"]`)].map(x=>({on:x.querySelector('[data-on]').checked,d:x.querySelector('[data-d]').value,n:x.querySelector('[data-n]').value}))})};
+ $('#myd').onchange=e=>{if(can)rd();const v=e.target.value||today();if(v>today()){toast('Date cannot be in the future');e.target.value=MY.date;return}MY={date:v};renderMeetYard()};
+ if(!can)return;
+ document.querySelectorAll('.attr [data-rm]').forEach(b=>b.onclick=()=>{rd();const g=b.closest('.attr').dataset.g;MY.rows[g].splice(+b.dataset.rm,1);renderMeetYard()});
+ $('#myya').onclick=()=>{rd();MY.rows.yard.push({d:'',n:'',on:true});renderMeetYard();const q=document.querySelectorAll('.attr[data-g="yard"] [data-d]');q[q.length-1].focus()};
+ $('#myca').onclick=()=>{rd();MY.rows.con.push({d:'',n:'',on:true});renderMeetYard();const q=document.querySelectorAll('.attr[data-g="con"] [data-d]');q[q.length-1].focus()};
+ $('#mysave').onclick=async()=>{rd();const cl=L=>L.map(r=>({d:r.d.trim(),n:r.n.trim(),on:!!r.on})).filter(r=>r.d||r.n);const yard=cl(MY.rows.yard),con=cl(MY.rows.con);
+  const e={id:'y'+uid(),kind:'mday',dept:'',perf:'',rank:urank(),name:S.user.name,device:S.user.device,date:MY.date,time:nowTime(),ts:new Date().toISOString(),text:'Yard team & contractors',yard,con,job:'',jobTitle:'',status:'',files:[],deleted:false,test:!!S.testMode,pending:true,updated:Date.now()};
+  try{await saveEntry(e)}catch(err){toast('Could not save on this phone: '+err.message,6000);return}
+  const n=yard.filter(r=>r.on&&r.n).length+con.filter(r=>r.on).length;MY={date:MY.date};renderMeetYard();toast(`✔ Saved for ${dmyOf(e.date)} – ${n} attending`,3500,true);sendReceive('save')}}
+function renderMeetDocs(){if(!MD)MD={files:[],note:''};const can=canMeeting();
+ const L=S.entries.filter(e=>e.kind==='mdoc'&&!e.deleted).sort((a,b)=>(b.date+b.ts).localeCompare(a.date+a.ts));
+ const days=[...new Set(L.map(e=>e.date))];
+ shell('Daily meeting','Documents & photos – for everyone',`${mtabs()}
+  ${can?`<div class="card"><b>➕ Add documents / photos</b><div class="xs mut">Photos are made smaller (under 300 KB). PDF, Word and Excel are kept as they are (max 40 MB each).</div>
+   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button id="mdcam" style="flex:1">📷 Camera</button><button id="mdgal" class="ghost" style="flex:1">🖼️ Photos</button><button id="mdfil" class="ghost" style="flex:1">📄 PDF / Word / Excel</button></div>
+   <div class="thumbs" id="mdth"></div><label class="l">What is it? <span class="xs mut">(optional)</span></label><input id="mdnote" value="${esc(MD.note)}" placeholder="e.g. Yard daily progress plan, safety meeting sheet">
+   <button id="mdsave" style="width:100%;margin-top:10px" ${MD.files.length?'':'disabled'}>✔ Save for today (${esc(dmyOf(today()))})</button></div>
+   <input type="file" id="mdfC" accept="image/*" capture="environment" class="hidden"><input type="file" id="mdfG" accept="image/*" multiple class="hidden"><input type="file" id="mdfF" accept="application/pdf,.pdf,.doc,.docx,.xls,.xlsx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple class="hidden">`:''}
+  ${days.map(d=>`<div class="card"><b>${esc(longD(d))}</b>${L.filter(e=>e.date===d).map(e=>`<div style="margin-top:8px;border-top:1px solid var(--line);padding-top:6px"><div class="xs mut">${esc(e.time+' · '+e.rank+' – '+e.name)}${e.test?' <span class="chip test">TEST</span>':''}${e.pending?' · ⏳ not sent yet':''}</div>${e.text?`<div class="s">${esc(e.text)}</div>`:''}
+   ${(e.files||[]).map(f=>`<div class="mdf" style="margin-top:6px"><div class="s">${/^image\//.test(f.mime)?'🖼️':/pdf/.test(f.mime)?'📕':/sheet|excel/.test(f.mime)?'📗':'📘'} ${esc(f.name)} <span class="xs mut">${f.size?mb(f.size):''}</span></div>${/^image\//.test(f.mime)?`<img class="mdimg" data-img="${f.fid}" style="max-width:100%;max-height:220px;border-radius:8px;margin-top:4px;display:none">`:''}
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${/^image\//.test(f.mime)?`<button class="sm" data-mview="${f.fid}">👁 View</button>`:''}<button class="ghost sm" data-msave="${f.fid}">💾 Save to phone</button><button class="ghost sm" data-mshare="${f.fid}">📤 Share</button></div></div>`).join('')}
+   ${isChief()?`<div style="margin-top:6px"><button class="ghost sm" data-dl="${e.id}">🗑 Delete</button></div>`:''}</div>`).join('')}</div>`).join('')||'<div class="card mut s">No documents or photos yet.</div>'}`,
+  {back:()=>{MD=null;MTAB='rec';go('home')}});
+ bindMtabs();const root=$('#app');bindEntryButtons(root);
+ const fOf=fid=>{for(const e of L)for(const f of e.files||[])if(f.fid===fid)return [e,f];return []};
+ const fetchB=async(b,fid)=>{const [,f]=fOf(fid);const t=b.textContent;b.disabled=true;try{return await getBlob(f,(d,n)=>{b.textContent='⬇ '+Math.round(100*d/n)+'%'})}catch(e){toast('Could not download: '+e.message,5000);return null}finally{b.disabled=false;b.textContent=t}};
+ root.querySelectorAll('[data-mview]').forEach(b=>b.onclick=async()=>{const im=root.querySelector(`[data-img="${b.dataset.mview}"]`);if(im.style.display==='block'){im.style.display='none';return}const bl=await fetchB(b,b.dataset.mview);if(!bl){if(!navigator.onLine)toast('No internet – this file is not on this phone yet');return}im.src=URL.createObjectURL(bl);im.style.display='block'});
+ root.querySelectorAll('[data-msave]').forEach(b=>b.onclick=async()=>{const bl=await fetchB(b,b.dataset.msave);if(bl){const [e,f]=fOf(b.dataset.msave);downloadBlob(bl,e.date+'_'+f.name)}});
+ root.querySelectorAll('[data-mshare]').forEach(b=>b.onclick=async()=>{const bl=await fetchB(b,b.dataset.mshare);if(!bl)return;const [e,f]=fOf(b.dataset.mshare);const file=new File([bl],e.date+'_'+f.name,{type:f.mime||bl.type});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Daily meeting '+e.date})}catch(x){}}else{downloadBlob(bl,file.name);toast('Sharing files is not supported on this phone – saved instead',4500)}});
+ if(!can)return;
+ const showTh=async()=>{$('#mdth').innerHTML=MD.files.map(f=>`<div class="thumb" data-t="${f.fid}">${esc(f.name)}<button class="x" data-rm="${f.fid}">✕</button></div>`).join('');$('#mdsave').disabled=!MD.files.length;
+  for(const f of MD.files){const b=await DB.get('blobs',f.fid);const el=$('#mdth')&&$('#mdth').querySelector(`[data-t="${f.fid}"]`);if(b&&el&&/^image/.test(f.mime)){const im=document.createElement('img');im.src=URL.createObjectURL(b);el.prepend(im)}}
+  $('#mdth').querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{await DB.del('blobs',b.dataset.rm);MD.files=MD.files.filter(f=>f.fid!==b.dataset.rm);showTh()})};
+ const pick=id=>{MD.note=$('#mdnote').value;const i=$(id);i.value='';i.onchange=async()=>{toast('Adding '+i.files.length+' file(s)…');await addFiles(i.files,MD.files);showTh()};i.click()};
+ $('#mdcam').onclick=()=>pick('#mdfC');$('#mdgal').onclick=()=>pick('#mdfG');$('#mdfil').onclick=()=>pick('#mdfF');$('#mdnote').oninput=e=>{MD.note=e.target.value};showTh();
+ $('#mdsave').onclick=async()=>{if(!MD.files.length)return;const e={id:'d'+uid(),kind:'mdoc',dept:'',perf:'',rank:urank(),name:S.user.name,device:S.user.device,date:today(),time:nowTime(),ts:new Date().toISOString(),text:$('#mdnote').value.trim(),job:'',jobTitle:'',status:'',files:MD.files,deleted:false,test:!!S.testMode,pending:true,updated:Date.now()};
+  try{await saveEntry(e)}catch(err){toast('Could not save on this phone: '+err.message,6000);return}
+  MD=null;renderMeetDocs();toast('📱 Saved on this phone – sending…');sendReceive('save')}}
 /* ================= daily email to the Vessel Manager (Word file + copy text, built on the phone) ================= */
 let EM=null;
 // Key Activities sections: arr / meet typed at review (meet pre-filled with site team); the rest from the day's updates
@@ -1907,9 +1971,20 @@ function emLines(date){const jpOk=e=>!e.jp||e.rep==='y'||(e.rep!=='n'&&!!e.ssec)
  L.filter(e=>keep.has(e)).forEach(e=>{const h=emHead(e),grp=(e.rdept||e.dept)==='Electrical'?'l':'e',pre=e.test?'[TEST] ':'';
   const ts=e.jp?[...new Set(jpCaps(e))]:[String(e.text||'').trim()];ts.filter(Boolean).forEach(t=>{const line=pre+t;if(!out[h][grp].includes(line))out[h][grp].push(line)})});
  const r={};EM_HEADS.forEach(([h])=>r[h]=out[h].e.concat(out[h].l));return r}
+
+// Arrival / Berthing: every filled time-sheet event + the lines typed in the last email (carried to the next days)
+function emTsLines(d,date){if(!d)return [];const dd=d.days&&d.days[date]||{},L=[];
+ ['eosp','moored','dockin','dockout','unmoored','cosp'].map(k=>TSK.find(x=>x[0]===k)).filter(Boolean).forEach(([k,l])=>{const v=(dd.ts||{})[k]||(d.ts||{})[k];if(!v||!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(v))return;L.push([v,(k==='eosp'?'EOSP (FWE)':l)+' at '+v.slice(11,13)+v.slice(14,16)+' LT on '+v.slice(8,10)+'-'+v.slice(5,7)+'-'+v.slice(0,4)+'.'])});
+ return L.sort((a,b)=>a[0].localeCompare(b[0])).map(x=>x[1])}
+function emArrCarry(date){const e=S.entries.filter(x=>x.kind==='emarr'&&!x.deleted&&x.date<=date).sort((a,b)=>(a.date+a.ts).localeCompare(b.date+b.ts)).pop();return e?(e.lines||[]):[]}
+async function emArrSave(o){const typed=o.heads.arr.split('\n').map(x=>x.trim().replace(/^[•*\-]\s*/,'')).filter(x=>x&&!(o.tsl||[]).includes(x));
+ const last=S.entries.filter(x=>x.kind==='emarr'&&!x.deleted&&x.date===o.date).sort((a,b)=>String(a.ts).localeCompare(String(b.ts))).pop();
+ if(last&&JSON.stringify(last.lines||[])===JSON.stringify(typed))return;if(!last&&!typed.length&&!emArrCarry(o.date).length)return;
+ const e={id:'a'+uid(),kind:'emarr',dept:'',perf:'',rank:urank(),name:S.user.name,device:S.user.device,date:o.date,time:nowTime(),ts:new Date().toISOString(),text:'Email – Arrival / Berthing lines',lines:typed,job:'',jobTitle:'',status:'',files:[],deleted:false,test:!!S.testMode,pending:true,updated:Date.now()};
+ try{await saveEntry(e);sendReceive(false)}catch(x){}}
 function emSite(site){const v=[];if(site){SITEK.forEach(([k,l])=>{if(String(site[k]||'').trim())v.push(l+': '+String(site[k]).trim())});(site.other||[]).forEach(r=>{if(r.n||r.d)v.push((r.d?r.d+': ':'')+(r.n||''))})}return v}
 function startEmail(from){if(!canReport()){toast('Only report ranks can make the daily email');return}
- EM={step:from?'day':'date',date:from?from.date:today(),day:from?from.day:'',weather:from?from.weather:'',site:from?from.site:null,data:null,top:{},heads:null,hi:0,fromOffice:!!from};
+ EM={step:from?'day':'date',date:from?from.date:today(),day:from?from.day:'',weather:from?from.weather:'',site:from?from.site:null,data:from&&from.data||null,top:{},heads:null,hi:0,fromOffice:!!from};
  if(from){EM.dayDef=from.day}go('email')}
 function renderEmail(){if(!EM){go('reports');return}const o=EM;
  const foot=(lbl,extra)=>`<div class="foot">${extra||''}<button id="emn" style="flex:2">${lbl||'Next →'}</button></div>`;
@@ -1928,17 +2003,17 @@ function renderEmail(){if(!EM){go('reports');return}const o=EM;
  if(o.step==='top'){page('Vessel details',`<div class="h2">Today's details</div><div class="s mut">Typed fresh each day. Leave a box empty if not known – it stays empty in the email.</div>
    ${EM_TOP.map(([k,l,t,ph])=>`<label class="l">${esc(l)}</label><input id="emt_${k}" ${t==='text'?'':'inputmode="decimal"'} value="${esc(o.top[k]!=null?o.top[k]:(k==='dockL'?'Estimated Docking':''))}" placeholder="${esc(ph||'')}">`).join('')}`,foot(),()=>to('weather'));
   $('#emn').onclick=()=>{for(const [k,l,t] of EM_TOP){const v=$('#emt_'+k).value.trim().replace(/,/g,t==='dec'?'':',');if(v&&t==='dec'&&!/^\d+(\.\d+)?$/.test(v)){toast(l+': numbers only');return}o.top[k]=v}
-   if(!o.heads){const L=emLines(o.date);o.heads={arr:'',meet:emSite(o.site).join('\n')};EM_HEADS.slice(2).forEach(([h])=>o.heads[h]=L[h].join('\n'))}o.hi=0;to('head')};return}
+   if(!o.heads){const L=emLines(o.date),A=attRows(o.date);o.tsl=emTsLines(o.data,o.date);o.heads={arr:o.tsl.concat(emArrCarry(o.date).filter(x=>!o.tsl.includes(x))).join('\n'),meet:emSite(o.site).concat(A.yard.map(attLine)).join('\n')};EM_HEADS.slice(2).forEach(([h])=>o.heads[h]=L[h].join('\n'));o.heads.con=A.con.map(attLine).concat(L.con).join('\n')}o.hi=0;to('head')};return}
  if(o.step==='head'){const [h,l]=EM_HEADS[o.hi];const n=o.heads[h].split('\n').filter(x=>x.trim()).length;
-  const hint=h==='arr'?'Type the lines (e.g. Pilot onboard at 0812 LT.). One line per bullet. Empty = NIL.':h==='meet'?'Site team is filled in. Add meetings and visitors of today. One line per bullet. Empty = NIL.':(n?n+' line'+(n>1?'s':'')+' from today\'s updates (latest update of each job).':'No updates for this section – it will show NIL.')+' One line per bullet. Edit, delete or add lines. Empty = NIL.';
+  const hint=h==='arr'?'Time sheet events and your lines from the last email are filled in – keep, change or delete. One line per bullet. Empty = NIL.':h==='meet'?'Site team and the yard team ticked in Daily meeting are filled in. Add meetings and visitors of today. One line per bullet. Empty = NIL.':h==='con'?'Contractors ticked in Daily meeting, then today\'s contractor updates. One line per bullet. Empty = NIL.':(n?n+' line'+(n>1?'s':'')+' from today\'s updates (latest update of each job).':'No updates for this section – it will show NIL.')+' One line per bullet. Edit, delete or add lines. Empty = NIL.';
   page(`Key Activities ${o.hi+1} of ${EM_HEADS.length}`,`<div class="h2">${esc(l)}</div><div class="s mut">${hint}</div><textarea id="emh" rows="10" style="font-size:15px">${esc(o.heads[h])}</textarea>`,foot(o.hi<EM_HEADS.length-1?'Next →':'Review →'),()=>{o.heads[h]=$('#emh').value;if(o.hi){o.hi--;renderEmail()}else to('top')});
   $('#emn').onclick=()=>{o.heads[h]=$('#emh').value;if(o.hi<EM_HEADS.length-1){o.hi++;renderEmail()}else to('gen')};return}
  if(o.step==='gen'){const name=`Front Duke Daily Email - Day ${o.day} - ${emDate(o.date)}.docx`;
   page(`Day ${o.day} · ${emDate(o.date)}`,`<div class="h2">Make the email</div><div class="kv"><div>File</div><div>${esc(name)}</div><div>Weather</div><div>${esc(o.weather)}</div>${EM_HEADS.map(([h,l])=>{const n=o.heads[h].split('\n').filter(x=>x.trim()).length;return `<div>${esc(l)}</div><div>${n||'NIL'}</div>`}).join('')}</div>
    <button class="ghost" id="emc" style="width:100%;margin-top:12px">📋 Copy email text</button><div class="xs mut" style="margin-top:6px">Copy → paste straight into the email (bullets kept). Or download the Word file below.</div>`,foot('✉️ Download today’s email'),()=>{o.hi=EM_HEADS.length-1;to('head')});
-  $('#emc').onclick=async()=>{const P=emText(o);try{if(window.ClipboardItem&&navigator.clipboard.write){await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([emHtml(P)],{type:'text/html'}),'text/plain':new Blob([emPlain(P)],{type:'text/plain'})})])}else await navigator.clipboard.writeText(emPlain(P));toast('✔ Email text copied – paste it into the email',3500,true)}
+  $('#emc').onclick=async()=>{emArrSave(o);const P=emText(o);try{if(window.ClipboardItem&&navigator.clipboard.write){await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([emHtml(P)],{type:'text/html'}),'text/plain':new Blob([emPlain(P)],{type:'text/plain'})})])}else await navigator.clipboard.writeText(emPlain(P));toast('✔ Email text copied – paste it into the email',3500,true)}
    catch(e){sheet(`<div class="h2">Copy email text</div><div class="s mut">Select all and copy.</div><textarea id="emct" rows="16" style="font-size:13px">${esc(emPlain(P))}</textarea>`);const ta=$('#emct');if(ta){ta.focus();ta.select()}}};
-  $('#emn').onclick=()=>{downloadBlob(emDocx(o),name);toast('✔ '+name+' downloaded',3500,true)};return}}
+  $('#emn').onclick=()=>{emArrSave(o);downloadBlob(emDocx(o),name);toast('✔ '+name+' downloaded',3500,true)};return}}
 // paragraph list: '' blank, {b:text} bold heading, {li:text} bullet
 function emText(o){const t=o.top,P=[];const b=()=>P.push('');
  P.push('Dear Mr. Donnie,');P.push('Good day.');P.push('Please find below and attached Dry Dock Report Day '+o.day);
