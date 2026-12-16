@@ -229,7 +229,7 @@ async function instDiag(){const el=$('#instDiag');if(!el)return;const row=(ok,t,
  $('#dcopy').onclick=()=>{const t=rep+'\n'+el.innerText.replace('Copy this check for Chief','');try{navigator.clipboard.writeText(t);toast('Copied – paste it in WhatsApp to the Chief')}catch(e){toast('Copy not allowed on this phone')}}}
 "use strict";
 /* ================= constants ================= */
-const VERSION='2.9.4';
+const VERSION='2.9.5';
 const CFG=Object.assign({SERVER_URL:'',VESSEL:'MT Front Duke'},window.APP_CONFIG||{});
 const RANKS=[['Master','Deck'],['Chief Officer','Deck'],['Second Officer','Deck'],['Third Officer','Deck'],['Deck Cadet','Deck'],['Safety Officer','Deck'],['Chief Engineer','Engine'],['Second Engineer','Engine'],['Third Engineer','Engine'],['Fourth Engineer','Engine'],['Electrical Engineer','Engine'],['ECR','Engine'],['CCR','Deck'],['Superintendent','Office'],['Yard visitor','Office']];
 const REPORT_RANKS=['Chief Engineer','Master','Chief Officer','Second Engineer','Electrical Engineer','Vessel Manager','ECR','CCR','Safety Officer'];
@@ -276,7 +276,7 @@ function setData(raw){D=typeof raw==='string'?JSON.parse(raw):raw;J={};O={};D.jo
  motors:D.motors.map(m=>({r:m,f:[[norm(m.motor+' '+m.job+' '+m.std+' '+m.po),5]]})),
  msgs:(D.msgs||[]).map(m=>({r:m,f:[[norm(m.subj+' '+m.pos.join(' ')+' '+m.jobs.join(' ')),5],[norm(m.frm),2],[norm(m.text),1]]})),docs:D.docs.map(d=>({r:d,f:[[norm(d.text),1]]})),entries:[]}}
 function rebuildEntryIdx(){if(!IDX)return;IDX.entries=live().map(e=>({r:e,f:[[norm((e.text)+' '+(e.transcript||'')+' '+(e.job||'')+' '+(e.jobTitle||'')+' '+(e.order||'')),3],[norm(e.rank+' '+e.name),1]]}))}
-const NOTL={chat:1,sreport:1,podoc:1,mday:1,mdoc:1,emarr:1,cfg:1};const live=()=>S.entries.filter(e=>!e.deleted&&!NOTL[e.kind]);
+const NOTL={chat:1,sreport:1,podoc:1,mday:1,mdoc:1,emarr:1,cfg:1};/* cobs close-outs stay on the Timeline */const live=()=>S.entries.filter(e=>!e.deleted&&!NOTL[e.kind]);
 const pending=()=>S.entries.filter(e=>e.pending).length+0;
 /* ================= search engine (records) ================= */
 /* v2.8.4 search: marine short forms (first term of each group = full name) + closest matches (spelling mistakes, part words) */
@@ -677,7 +677,7 @@ function isChief(){return role()==='chief'}
 function editAny(){return ['chief','master','vm'].includes(role())}
 function canEdit(e){if(e.kind==='meter')return isChief();return editAny()||(e.device===S.user.device&&e.date===today())}
 function canMeeting(){return ['chief','master'].includes(role())||(role()==='crew'&&!!S.user&&!['Guest','ECR','CCR'].includes(S.user.rank)&&['Engine','Deck'].includes(deptOf(S.user.rank)))}
-function render(){if(!S.user||!D){renderLogin();return}({home:renderHome,ask:renderAsk,update:renderUpdate,meeting:renderMeeting,meter:renderMeter,safety:renderSafety,photos:renderPhotos,timeline:renderTimeline,jobs:renderJobs,spares:renderSpares,reports:renderReports,settings:renderSettings,progress:renderProgress,chat:renderChat,office:renderOffice,email:renderEmail,sreports:renderSreports,sradd:renderSrAdd,jphoto:renderJP})[S.view]();navSync()}
+function render(){if(!S.user||!D){renderLogin();return}({home:renderHome,ask:renderAsk,update:renderUpdate,meeting:renderMeeting,meter:renderMeter,safety:renderSafety,cobs:renderCobs,photos:renderPhotos,timeline:renderTimeline,jobs:renderJobs,spares:renderSpares,reports:renderReports,settings:renderSettings,progress:renderProgress,chat:renderChat,office:renderOffice,email:renderEmail,sreports:renderSreports,sradd:renderSrAdd,jphoto:renderJP})[S.view]();navSync()}
 function shell(title,sub,body,opts){opts=opts||{};const p=pending();document.body.classList.remove('chatview');
  $('#app').innerHTML=`<div class="top">${opts.back?'<button id="bk" aria-label="Back">←</button>':''}<div class="t">${esc(title)}<small>${esc(sub||'')}</small></div><button class="sync" id="sr">${S.syncing?'⟳ Syncing…':'⇅ Send / Receive'}${p?` <span class="badge">${p}</span>`:''}</button></div>
  <main>${S.testMode?'<div class="banner test">🧪 TEST MODE – everything entered now is test data and will be deleted by the Chief Engineer</div>':''}${body}</main>${opts.foot||navBar()}`;
@@ -818,8 +818,10 @@ function renderUpdate(){const u=UPD;if(!u.step)resetUpd();
   $('#vn').onclick=()=>voiceNote(u);bindRcv();
   $('#ub').onclick=()=>{if(rec)rec.stop();if(u.kind==='spares'){resetUpd();go('home');return}u.step=prevOf(u,3);renderUpdate()};$('#un').onclick=()=>{if(rec)rec.stop();u.text=tx.value.trim();if(!u.text&&!u.files.some(f=>f.voice)){toast('Please type or speak the update first');return}if(u.kind==='spares'){const r=readRcv();if(typeof r==='string'){toast(r);return}u.rcv=r}u.step=4;renderUpdate()};return}
  if(u.step===4){const cand=suggestJobs(u);shell(title,stepSub(4),stepsBar(4)+`<div class="h2">${u.jp?'Link to which job? <span class="req">required</span>':'Which spec job?'}</div><div class="s mut">Best matches for ${esc(u.dept)} · ${esc(u.perf)} work. Tap one, or choose General${u.jp?' if no DD job fits':''}.</div>
+  ${u.sec==='4'&&!u.jp&&COBS().length?`<div class="card" style="padding:10px;border:2px solid var(--acc,#1f6feb)"><b>🔎 DNV class observation? Close it out</b><div class="xs mut">Search the DNV list – picking one takes your text and photos to its close-out.</div><input id="cosq" placeholder="Search: incinerator, davit, 15 Dec F4…" value="${esc(u.text||'')}" style="margin:8px 0 4px"><div id="cosl"></div></div>`:''}
   <input id="js" placeholder="Search job by word or number…" style="margin:10px 0">
   <div class="card" id="jl" style="padding:4px 14px">${jobChoices(cand,u)}</div>`,{back:()=>{u.step=prevOf(u,4);renderUpdate()},foot:updFoot(true,'Next →')});
+  if($('#cosq')){const sh=()=>{const L=coSearch($('#cosq').value,6);$('#cosl').innerHTML=L.map(coRow).join('')||'<div class="xs mut">No class item matches – type other words, or link a DD job below.</div>';$('#cosl').querySelectorAll('[data-co]').forEach(b=>b.onclick=()=>{const o=COI(b.dataset.co);if(coDone(o.id)){coSheet(o.id);return}coCloseSheet(o.id,{text:u.text||'',files:u.files.filter(f=>/^image\//.test(f.mime)),fromUpd:true})})};$('#cosq').oninput=sh;sh()}
   const bind=()=>$('#jl').querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{const v=b.dataset.pick;u._picked=true;u.job=v==='GEN'?'':v;u.jobTitle=v==='GEN'?'':J[v].title;$('#jl').innerHTML=jobChoices(cand,u);bind()});bind();
   $('#js').oninput=e=>{const q=e.target.value.trim();const list=q?(J[q]?[J[q]]:search(q,'jobs',12).map(x=>x.r)):cand;$('#jl').innerHTML=(q&&!J[q]&&SCLOSE?CLOSEH:'')+jobChoices(list,u);bind()};
   $('#ub').onclick=()=>{u.step=prevOf(u,4);renderUpdate()};$('#un').onclick=()=>{if(u.jp&&!u._picked){toast('Link the photos to a job – or tap General if no DD job fits');return}if(u.job===undefined)u.job='';
@@ -1248,6 +1250,7 @@ function renderJobs(){let L=JF.q?search(JF.q,'jobs',300).map(x=>x.r):D.jobs.slic
  shell('Spec jobs',`${L.length} of ${D.jobs.length} · TM Master 11 Dec 2026`,`<input id="jq" placeholder="Search: ME fuel pump, pipe, 600.13…" value="${esc(JF.q)}">
  <div class="seg">${['','Yard','Service Engineer','Ship Staff'].map(p=>`<button data-jp="${p}" class="${JF.perf===p?'on':''}">${p||'All'}</button>`).join('')}</div>
  <div class="seg">${['','Deck','Engine'].map(p=>`<button data-jd="${p}" class="${JF.dept===p?'on':''}">${p||'Both depts'}</button>`).join('')}</div>
+ ${(()=>{const C=JF.q?coSearch(JF.q,5):[];return C.length?`<div class="xs mut" style="margin:6px 0 2px">🔎 DNV class observations</div><div class="card" style="padding:4px 14px">${C.map(coRow).join('')}</div>`:''})()}
  ${cl?CLOSEH:''}<div class="card" style="padding:4px 14px">${L.slice(0,150).map(jobRow).join('')||'<div class="item mut">No jobs.</div>'}${L.length>150?'<div class="item xs mut">Showing first 150 – type to narrow.</div>':''}</div>`);
  $('#jq').oninput=e=>{JF.q=e.target.value;clearTimeout(renderJobs.t);renderJobs.t=setTimeout(()=>{renderJobs();const i=$('#jq');i.focus();i.setSelectionRange(i.value.length,i.value.length)},400)};
  $('#app').querySelectorAll('[data-jp]').forEach(b=>b.onclick=()=>{JF.perf=b.dataset.jp;renderJobs()});$('#app').querySelectorAll('[data-jd]').forEach(b=>b.onclick=()=>{JF.dept=b.dataset.jd;renderJobs()})}
@@ -1409,6 +1412,7 @@ function askBlock(c,ci){const L=c.jobs.slice(0,c.show);const RQ=(c.reqs||[]).fil
  <div class="stgnav"><button class="ghost sm" data-jump="aq1-${ci}">① Jobs (${c.jobs.length})</button><button class="ghost sm" data-jump="aq2-${ci}">② Reqns (${RQ.length})</button>${OT.length?`<button class="ghost sm" data-jump="aq3-${ci}">Other reqns (${OT.length})</button>`:''}</div>
  <div class="stg s1" id="aq1-${ci}">① DD jobs <i>(${c.jobs.length})</i></div>${c.jclose?CLOSEH:''}${L.map(id=>ajCard(J[id])).join('')||'<div class="s mut">No DD spec job found for this.</div>'}${more(c.jobs.length,c.show,'data-more')}
  <div class="stg s2" id="aq2-${ci}">② Requisitions raised for ${c.jobs.length?'these jobs':'this'} <i>(${RQ.length})</i></div>${RQ.slice(0,rs).map(n=>arCard(O[n])).join('')||'<div class="s mut">No requisition linked to these jobs.</div>'}${more(RQ.length,rs,'data-rmore')}
+ ${(()=>{const C=coSearch(c.q,5);return C.length?`<div class="stg s3">🔎 DNV class observations <i>(${C.length})</i></div><div class="card" style="padding:4px 14px">${C.map(coRow).join('')}</div>`:''})()}
  ${OT.length?`<div class="stg s3" id="aq3-${ci}">Other matching reqns <i>(${OT.length})</i> <span class="xs mut">– name matches, not linked to the jobs above</span></div>${c.oclose?CLOSEH:''}${OT.slice(0,os).map(n=>arCard(O[n])).join('')}${more(OT.length,os,'data-omore')}`:''}</div>`}
 function ajCard(j){const nr=jobOrders(j.id).length,nm=jobMails(j.id).length,nu=jobUpdates(j.id).length;
  return `<div class="aj" data-id="${j.id}" data-open=""><div class="ajt" data-job="${j.id}"><span class="jid">${j.id}</span> <b>${esc(j.title)}</b></div>
@@ -1463,6 +1467,7 @@ function jobMails(id){const X=mailIdx();if(X.cache[id])return X.cache[id];const 
   else{const p=m.pos.find(p=>nos.includes(p)||n8.includes(p.slice(0,8)));if(p)why='Reqn '+p+' named in mail'}
   if(!why&&strong.length){for(const L of x.lines){const h=T.filter(w=>L.has(w));if(h.length>=2&&h.some(w=>X.df[w]<=3)){why='≈ matched by words: '+h.join(', ');break}}
    if(!why&&strong.length===1&&X.df[strong[0]]===1&&x.subj.has(strong[0]))why='≈ matched by word in subject: '+strong[0]}
+  if(!why&&(m.kjobs||[]).includes(id))why='≈ possible match: equipment name in subject';
   if(why)out.push({i:x.i,why})});
  out.sort((a,b)=>(D.msgs[b.i].date||'').localeCompare(D.msgs[a.i].date||''));return X.cache[id]=out}
 /* clean mail: drop quoted older mails, disclaimers and the signature block */
@@ -1503,6 +1508,7 @@ function renderReports(){const ok=canReport();
  ${ok?'':'<div class="banner">Reports can be generated by the Chief Engineer, Master, Chief Officer, Second Engineer, Electrical Engineer and Vessel Manager. You can still see the full Timeline.</div>'}
  <div class="card"><div class="h2" style="margin-top:0">📋 Office daily report – Form 047C</div><div class="s mut">OSM Thome Dry-docking Daily Report for one date: time sheet, site team, Sections 1–4 and Section 5 photo report. The app asks the open questions first.</div>
  <button id="rO" style="width:100%;margin-top:10px" ${ok?'':'disabled'}>📋 Make office report</button></div>
+ <div class="card"><div class="h2" style="margin-top:0">🔎 Class close-out report</div><div class="s mut">All DNV items every time: number + DNV text | DNV photo (before) | our photo(s) + comment (after). Open items marked OPEN. Word, under 5 MB.</div><button id="rC" style="width:100%;margin-top:10px" ${ok&&COBS().length?'':'disabled'}>🔎 Make class close-out report</button><div class="xs mut" id="rCm" style="margin-top:6px"></div></div>
  <div class="card"><div class="h2" style="margin-top:0">🦺 Safety Officer report</div><div class="s mut">Photo album of the day's Safety Officer observations – 2 per row, comment under each, action-taken photo beside its observation. Word, under 5 MB.</div><label class="l">Date</label><input type="date" id="rSd" value="${today()}" max="${today()}"><button id="rS" style="width:100%;margin-top:10px" ${ok?'':'disabled'}>🦺 Make Safety Officer report</button><div class="xs mut" id="rSm" style="margin-top:6px"></div></div>
  <div class="card"><div class="h2" style="margin-top:0">✉️ Daily email – Mr. Donnie</div><div class="s mut">Dry Dock Report email – Key Activities: Arrival, Meetings, Deck, Engine, Contractors, Class. Word file or copied text. Lines come from the day's updates – you check each section before it is made.</div><button id="rM" style="width:100%;margin-top:10px" ${ok?'':'disabled'}>✉️ Download today’s email</button></div>
  <div class="card"><div class="h2" style="margin-top:0">Daily reports for records</div><div class="s mut">All entries by time, with S.No, date &amp; time, rank &amp; name, description and photos. A4 portrait Word file. Meetings are included.</div>
@@ -1525,7 +1531,7 @@ function renderReports(){const ok=canReport();
    if(r.b64){const b=b64ToBlob(r.b64,'application/vnd.openxmlformats-officedocument.wordprocessingml.document');downloadBlob(b,r.name);m.innerHTML='✔ '+esc(r.name)+' downloaded. Also saved in Google Drive › Reports.'}
    else{m.innerHTML='✔ Report is large – <a href="'+esc(r.url)+'" target="_blank" rel="noopener">open it from Google Drive</a>'}}
   catch(e){m.textContent='Report failed: '+e.message}finally{$('#rD').disabled=$('#rE').disabled=!ok}};
- $('#rO').onclick=startOffice;if($('#rM'))$('#rM').onclick=()=>startEmail(null);if($('#rS'))$('#rS').onclick=safetyReportGo;$('#rD').onclick=()=>gen('Deck');$('#rE').onclick=()=>gen('Engine');
+ $('#rO').onclick=startOffice;if($('#rM'))$('#rM').onclick=()=>startEmail(null);if($('#rS'))$('#rS').onclick=safetyReportGo;if($('#rC'))$('#rC').onclick=classReportGo;$('#rD').onclick=()=>gen('Deck');$('#rE').onclick=()=>gen('Engine');
  const rj=$('#rj');rj.oninput=()=>{RP.job=rj.value.trim();$('#rjn').textContent=J[RP.job]?J[RP.job].title:(RP.job.length>=6?'Not a DD spec job number':'')};
  $('#app').querySelectorAll('[data-rj]').forEach(c=>c.onclick=()=>{rj.value=c.dataset.rj;rj.oninput()});
  $('#rjf').onchange=e=>{RP.jf=e.target.value};$('#rjt').onchange=e=>{RP.jt=e.target.value};
@@ -1616,7 +1622,7 @@ const BUILTIN=[['ship1.jpg','Side view'],['duke.jpg','Bow quarter'],['ship3.jpg'
 const BIGDEF={ask:'Ask me anything',askSub:'Jobs, spares, who does what',upd:'Update',updSub:'Voice or text + photos',jp:'Just Photos',jpSub:'Camera or gallery · comment optional',mtr:'Shore power',mtrSub:'ESB + shore meter photos',so:'Safety Officer',soSub:'Observations: photos + comments'};
 const TXTDEF={heroT:'MT Front Duke',heroS:'Second Special Survey · COSCO Zhoushan',cred1:'Conceptualized by CE',cred2:'Powered by Team Front Duke 2026'};
 const NMAX={askSub:50,updSub:50,jpSub:50,soSub:50,heroT:40,heroS:60,cred1:50,cred2:50};
-const TILEDEF={chat:['💬','Chat',()=>!noChat()],sreports:['📑','Service reports'],meeting:['🎙️','Daily meeting'],timeline:['🕒','Timeline'],spares:['📦','Spares'],jobs:['🔧','Jobs'],reports:['📄','Reports'],photos:['🗂️','Extract photos',()=>canExtract()],settings:['⚙️','Settings']};
+const TILEDEF={cobs:['🔎','Class observations',()=>COBS().length>0],chat:['💬','Chat',()=>!noChat()],sreports:['📑','Service reports'],meeting:['🎙️','Daily meeting'],timeline:['🕒','Timeline'],spares:['📦','Spares'],jobs:['🔧','Jobs'],reports:['📄','Reports'],photos:['🗂️','Extract photos',()=>canExtract()],settings:['⚙️','Settings']};
 let ED=null,IC=null;
 function lay(){const L=Object.assign({},LDEF,S.layout||{});const known=Object.keys(TILEDEF);
  L.order=(L.order||[]).filter(k=>known.includes(k));known.forEach(k=>{if(!L.order.includes(k))L.order.push(k)});
@@ -1964,6 +1970,54 @@ async function openTsEdit(){if(!navigator.onLine){toast('Needs internet');return
 function othHTML(){return (OF.site.other||[]).map((r,i)=>`<div class="othr" style="display:grid;grid-template-columns:1fr 1fr auto;gap:6px;margin-top:6px"><input data-od="${i}" value="${esc(r.d)}" placeholder="Designation"><input data-on="${i}" value="${esc(r.n)}" placeholder="Name"><button class="ghost sm" data-orm="${i}">✕</button></div>`).join('')||'<div class="xs mut">None</div>'}
 function readOth(){const L=[];document.querySelectorAll('#oth .othr').forEach(r=>{const d=r.querySelector('[data-od]').value.trim(),n=r.querySelector('[data-on]').value.trim();if(d||n)L.push({d:d||'Other',n})});OF.site.other=L}
 function bindOth(){const b=()=>{$('#oth').innerHTML=othHTML();bindOth()};$('#oadd').onclick=()=>{readOth();OF.site.other.push({d:'',n:''});b()};document.querySelectorAll('[data-orm]').forEach(x=>x.onclick=()=>{readOth();OF.site.other.splice(+x.dataset.orm,1);b()})}
+/* ================= DNV class observations – close-out (v2.9.5): list from the DNV progress report, DNV photos, close-out photo(s) + comment ================= */
+let CO={q:'',f:'open'};
+const COBS=()=>(D.cobs&&D.cobs.items)||[];const COI=id=>COBS().find(x=>x.id===id);
+const coDone=id=>S.entries.filter(e=>e.kind==='cobs'&&!e.deleted&&e.obs===id).sort((a,b)=>String(a.ts).localeCompare(String(b.ts))).pop();
+const coText=o=>(o.parent?o.parent+' – ':'')+o.text;
+function coSearch(q,max){q=String(q||'').toLowerCase().trim();if(!q)return [];const tk=q.split(/[^a-z0-9.]+/).filter(w=>w.length>=2);if(!tk.length)return [];
+ const need=Math.max(1,Math.ceil(tk.length*0.6));
+ return COBS().map(o=>{const h=(o.no+' '+o.type+o.n+' '+coText(o)).toLowerCase();const s=tk.filter(w=>h.includes(w)).length+(h.includes(q)?2:0);return {o,s}}).filter(x=>x.s>=need).sort((a,b)=>b.s-a.s).slice(0,max||50).map(x=>x.o)}
+const coChip=o=>{const d=coDone(o.id);return d?'<span class="chip ok">Closed</span>':'<span class="chip warn">Open</span>'};
+const coRow=o=>`<div class="item cor" data-co="${o.id}" style="cursor:pointer"><div><span class="jid">${esc(o.no)}</span> ${coChip(o)} <span class="xs mut">${o.type==='F'?'Finding':'Observation'}${o.photos.length?' · 📷 '+o.photos.length:''}</span></div><div class="s">${esc(coText(o))}</div></div>`;
+function renderCobs(){const all=COBS(),closed=all.filter(o=>coDone(o.id)).length;let L=CO.q?coSearch(CO.q,200):all.slice();
+ if(CO.f==='open')L=L.filter(o=>!coDone(o.id));if(CO.f==='closed')L=L.filter(o=>coDone(o.id));
+ shell('Class observations',`DNV 2nd renewal · ${closed} of ${all.length} closed`,`<input id="coq" placeholder="Search: incinerator, davit, 15 Dec F4, 13.1…" value="${esc(CO.q)}">
+  <div class="seg">${[['open','Open'],['closed','Closed'],['all','All']].map(([k,l])=>`<button data-cf="${k}" class="${CO.f===k?'on':''}">${l} (${k==='open'?all.length-closed:k==='closed'?closed:all.length})</button>`).join('')}</div>
+  <div class="xs mut" style="margin:4px 0 8px">${esc((D.cobs||{}).src||'')}</div>
+  <div class="card" style="padding:4px 14px">${L.map(coRow).join('')||'<div class="item mut">Nothing found.</div>'}</div>`,{back:()=>go('home')});
+ const root=$('#app');root.querySelectorAll('[data-co]').forEach(b=>b.onclick=()=>coSheet(b.dataset.co));
+ root.querySelectorAll('[data-cf]').forEach(b=>b.onclick=()=>{CO.f=b.dataset.cf;renderCobs()});
+ $('#coq').oninput=e=>{CO.q=e.target.value;clearTimeout(renderCobs.t);renderCobs.t=setTimeout(()=>{renderCobs();const i=$('#coq');i.focus();i.setSelectionRange(i.value.length,i.value.length)},350)}}
+function coSheet(id){const o=COI(id);if(!o)return;const d=coDone(id),can=canMeter();
+ sheet(`<div class="h2"><span class="jid">${esc(o.no)}</span> ${coChip(o)}</div><div class="xs mut">${o.type==='F'?'Finding (marked on site)':'Observation'} · DNV progress report ${esc(longD(o.date))}</div>
+  <div class="s" style="margin:8px 0;white-space:pre-wrap">${esc(coText(o))}</div>
+  ${o.photos.length?`<div class="xs mut">DNV photo${o.photos.length>1?'s':''} (before)</div><div style="display:grid;grid-template-columns:repeat(${Math.min(2,o.photos.length)},1fr);gap:6px;margin:4px 0 10px">${o.photos.map(p=>`<img src="${p}" alt="" style="width:100%;border-radius:8px;display:block">`).join('')}</div>`:'<div class="xs mut" style="margin-bottom:8px">No DNV photo for this item.</div>'}
+  ${d?`<div class="card" style="padding:10px"><b>✅ Closed out</b> <span class="xs mut">${esc(d.rank+' – '+d.name+' · '+longD(d.date)+' '+d.time)}${d.pending?' · ⏳ not sent yet':''}</span><div class="s" style="white-space:pre-wrap;margin-top:4px">${esc(d.text)}</div>${miniHTML(d)}${isChief()?`<div style="margin-top:6px"><button class="ghost sm" data-dl="${d.id}">🗑 Delete close-out (re-open)</button></div>`:''}</div>`
+   :can?`<button id="coc" style="width:100%">✅ Close out</button>`:'<div class="s mut">Open – close-out by ship staff.</div>'}`);
+ const si=$('#sheetIn');bindEntryButtons(si);fillMinis(si);if($('#coc'))$('#coc').onclick=()=>coCloseSheet(id)}
+function coCloseSheet(id,pre){const o=COI(id);const A={files:(pre&&pre.files)||[]};
+ sheet(`<div class="h2">✅ Close out <span class="jid">${esc(o.no)}</span></div><div class="s mut">${esc(coText(o))}</div>
+  <div style="display:flex;gap:8px;margin-top:10px"><button id="cocam" style="flex:1">📷 Camera</button><button id="cogal" class="ghost" style="flex:1">🖼️ Album</button></div>
+  <div class="thumbs" id="coth"></div><label class="l">What was done <span class="req">required</span></label><textarea id="cotx" rows="5" placeholder="e.g. Pipe section renewed, pressure tested, insulation restored">${esc((pre&&pre.text)||'')}</textarea>
+  <input type="file" id="cofC" accept="image/*" capture="environment" class="hidden"><input type="file" id="cofG" accept="image/*" multiple class="hidden"><button id="cosave" style="width:100%;margin-top:10px">✔ Save close-out</button>`);
+ const th=async()=>{const fs=A.files.filter(f=>/^image\//.test(f.mime));$('#coth').innerHTML=fs.map(f=>`<div class="thumb" data-t="${f.fid}">${esc(f.name)}<button class="x" data-rm="${f.fid}">✕</button></div>`).join('');
+  for(const f of fs){const b=await DB.get('blobs',f.fid);const el=$('#coth')&&$('#coth').querySelector(`[data-t="${f.fid}"]`);if(b&&el){const im=document.createElement('img');im.src=URL.createObjectURL(b);el.prepend(im)}}
+  $('#coth').querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{await DB.del('blobs',b.dataset.rm);A.files=A.files.filter(f=>f.fid!==b.dataset.rm);th()})};th();
+ const pick=idd=>{const i=$(idd);i.value='';i.onchange=async()=>{toast('Adding '+i.files.length+' photo(s)…');await addFiles(i.files,A.files);th()};i.click()};
+ $('#cocam').onclick=()=>pick('#cofC');$('#cogal').onclick=()=>pick('#cofG');
+ $('#cosave').onclick=async()=>{const c=$('#cotx').value.trim();const ims=A.files.filter(f=>/^image\//.test(f.mime));if(!ims.length){toast('Add at least 1 photo (Camera or Album)');return}if(!c){toast('Write what was done – comment is required');return}
+  ims.forEach(f=>{f.cap=o.no+' – after'});
+  const e={id:'k'+uid(),kind:'cobs',obs:o.id,no:o.no,otext:coText(o),dept:'',perf:'',sec:'4',ssec:'',rank:urank(),name:S.user.name,device:S.user.device,date:today(),time:nowTime(),ts:new Date().toISOString(),text:c,job:'',jobTitle:'',status:'',files:ims,deleted:false,test:!!S.testMode,pending:true,updated:Date.now()};
+  try{await saveEntry(e)}catch(err){toast('Could not save on this phone: '+err.message,6000);return}
+  closeSheet();if(pre&&pre.fromUpd){UPD={step:0};go('cobs')}else if(S.view==='cobs')renderCobs();toast('✅ '+o.no+' closed out – sending…',3500,true);sendReceive('save')}}
+async function classReportGo(){const m=$('#rCm'),b=$('#rC');b.disabled=true;
+ try{m.textContent='Sending latest close-outs…';await sendReceive(false);m.textContent='Loading DNV photos…';
+  const items=[];for(const o of COBS()){const ph=[];for(const p of o.photos){try{const r=await fetch(p);if(r.ok)ph.push(await blobToB64(await r.blob()))}catch(x){}}items.push({id:o.id,no:o.no,type:o.type,text:coText(o),ph})}
+  m.textContent='Building the class close-out report – this can take a minute…';
+  const r=await api('classReport',{items,src:(D.cobs||{}).src||''},360000);if(r.b64)downloadBlob(b64ToBlob(r.b64,'application/vnd.openxmlformats-officedocument.wordprocessingml.document'),r.name);
+  m.innerHTML='✔ '+esc(r.name)+' – '+r.closed+' of '+r.total+' closed, '+(r.size/1048576).toFixed(1)+' MB'+(r.b64?' downloaded':' – <a href="'+esc(r.url)+'" target="_blank" rel="noopener">open from Google Drive</a>')+'. Also saved in Google Drive › Reports › Class.'}
+ catch(e){m.textContent='Report failed: '+e.message}finally{b.disabled=false}}
 /* ================= Safety Officer observations (v2.9.4): photos (min 1) + comment each, optional action-taken photo; album report ================= */
 let SO=null;
 const canSafety=()=>canMeter();
@@ -2105,6 +2159,7 @@ function emLines(date,data){const jpOk=e=>!e.jp||e.rep==='y'||(e.rep!=='n'&&!!e.
  const keep=new Set(Object.values(last));const out={};EM_HEADS.forEach(([h])=>out[h]={e:[],l:[]});
  L.filter(e=>keep.has(e)).forEach(e=>{const h=emHead(e),grp=(e.rdept||e.dept)==='Electrical'?'l':'e',pre=e.test?'[TEST] ':'';
   const ts=e.jp?[...new Set(jpCaps(e))]:[String(e.text||'').trim()];ts.filter(Boolean).forEach(t=>{const line=pre+t;if(!out[h][grp].includes(line))out[h][grp].push(line)})});
+ S.entries.filter(e=>e.kind==='cobs'&&!e.deleted&&e.date===date).sort((a,b)=>String(a.ts).localeCompare(String(b.ts))).forEach(e=>{const l=(e.test?'[TEST] ':'')+e.no+': '+e.text;if(!out.cls.e.includes(l))out.cls.e.push(l)});
  METERS.forEach(m=>mcalc(m).forEach(c=>{if(c.e.rdt!==date)return;const e=c.e,rd=fnum(e.reading)+' kWh',u=c.i?' (used '+fnum(c.units)+' kWh since last)':' (initial reading)';
   out.eng.l.push((e.test?'[TEST] ':'')+(e.mtype==='disc'?'Shore power disconnected – '+m+' meter: ':e.mtype==='reco'?'Shore power reconnected – '+m+' meter: ':'Power meter reading taken - '+m+': ')+rd+u)}));
  const r={};EM_HEADS.forEach(([h])=>r[h]=out[h].e.concat(out[h].l));return r}
