@@ -229,7 +229,7 @@ async function instDiag(){const el=$('#instDiag');if(!el)return;const row=(ok,t,
  $('#dcopy').onclick=()=>{const t=rep+'\n'+el.innerText.replace('Copy this check for Chief','');try{navigator.clipboard.writeText(t);toast('Copied – paste it in WhatsApp to the Chief')}catch(e){toast('Copy not allowed on this phone')}}}
 "use strict";
 /* ================= constants ================= */
-const VERSION='2.9.6';
+const VERSION='2.9.7';
 const CFG=Object.assign({SERVER_URL:'',VESSEL:'MT Front Duke'},window.APP_CONFIG||{});
 const RANKS=[['Master','Deck'],['Chief Officer','Deck'],['Second Officer','Deck'],['Third Officer','Deck'],['Deck Cadet','Deck'],['Safety Officer','Deck'],['Chief Engineer','Engine'],['Second Engineer','Engine'],['Third Engineer','Engine'],['Fourth Engineer','Engine'],['Electrical Engineer','Engine'],['ECR','Engine'],['CCR','Deck'],['Superintendent','Office'],['Yard visitor','Office']];
 const REPORT_RANKS=['Chief Engineer','Master','Chief Officer','Second Engineer','Electrical Engineer','Vessel Manager','ECR','CCR','Safety Officer'];
@@ -2161,7 +2161,7 @@ function emLines(date,data){const jpOk=e=>!e.jp||e.rep==='y'||(e.rep!=='n'&&!!e.
  L.filter(e=>keep.has(e)).forEach(e=>{const h=emHead(e),grp=(e.rdept||e.dept)==='Electrical'?'l':'e',pre=e.test?'[TEST] ':'';
   const ts=e.jp?[...new Set(jpCaps(e))]:[String(e.text||'').trim()];ts.filter(Boolean).forEach(t=>{const line=pre+t;if(!out[h][grp].includes(line))out[h][grp].push(line)})});
  S.entries.filter(e=>e.kind==='cobs'&&!e.deleted&&e.date===date).sort((a,b)=>String(a.ts).localeCompare(String(b.ts))).forEach(e=>{const l=(e.test?'[TEST] ':'')+e.no+': '+e.text;if(!out.cls.e.includes(l))out.cls.e.push(l)});
- METERS.forEach(m=>mcalc(m).forEach(c=>{if(c.e.rdt!==date)return;const e=c.e,rd=fnum(e.reading)+' kWh',u=c.i?' (used '+fnum(c.units)+' kWh since last)':' (initial reading)';
+ METERS.forEach(m=>mcalc(m).forEach(c=>{if(c.e.rdt!==date)return;const e=c.e,rd=fnum(e.reading)+' kWh',u=c.i?' – consumed since last reading: '+fnum(c.units)+' kWh – total consumed till date: '+fnum(c.cum)+' kWh':' (initial reading)';
   out.eng.l.push((e.test?'[TEST] ':'')+(e.mtype==='disc'?'Shore power disconnected – '+m+' meter: ':e.mtype==='reco'?'Shore power reconnected – '+m+' meter: ':'Power meter reading taken - '+m+': ')+rd+u)}));
  const r={};EM_HEADS.forEach(([h])=>r[h]=out[h].e.concat(out[h].l));return r}
 
