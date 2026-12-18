@@ -108,7 +108,7 @@ a.btn{display:block;text-align:center;text-decoration:none;border-radius:12px;pa
 .bigbtn .ic{font-size:30px}.bigbtn small{display:block;font-weight:400;font-size:12.5px;opacity:.85}
 .bigbtn.ask{background:linear-gradient(150deg,#123a5c,#1f7ab8)}.bigbtn.upd{background:linear-gradient(150deg,#b44c12,#e07a2c)}
 .bigbtn.jp{grid-column:1/-1;min-height:0;flex-direction:row;align-items:center;justify-content:flex-start;gap:14px;padding:13px 16px;background:linear-gradient(150deg,#1f6e43,#2f9d63)}
-.sob .m{width:100%;height:auto;aspect-ratio:4/3;border-radius:10px;overflow:hidden;background:var(--chip);display:flex;align-items:center;justify-content:center}.sob .m img{width:100%;height:100%;object-fit:cover;display:block}.sob figcaption{font-size:12.5px;line-height:1.3;margin-top:4px;overflow-wrap:anywhere}.bigbtn.so{grid-column:1/-1;min-height:0;flex-direction:row;align-items:center;justify-content:flex-start;gap:14px;padding:12px 16px;background:linear-gradient(150deg,#b5530d,#e0761f)}.bigbtn.so .ic{font-size:26px}.bigbtn.jp .ic{font-size:28px}.jprow{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:12px}.jprow .bigbtn.jp{grid-column:auto;font-size:16px;padding:12px 12px;gap:10px}.bigbtn.mtr{background:linear-gradient(150deg,#8a5a00,#c98a12)}
+.sob .m{width:100%;height:auto;aspect-ratio:4/3;border-radius:10px;overflow:hidden;background:var(--chip);display:flex;align-items:center;justify-content:center}.sob .m img{width:100%;height:100%;object-fit:cover;display:block}.sob figcaption{font-size:12.5px;line-height:1.3;margin-top:4px;overflow-wrap:anywhere}.bigbtn.so{grid-column:1/-1;min-height:0;flex-direction:row;align-items:center;justify-content:flex-start;gap:14px;padding:12px 16px;background:linear-gradient(150deg,#b5530d,#e0761f)}.bigbtn.so .ic{font-size:26px}.bigbtn.so.cls{background:linear-gradient(150deg,#0c4a5e,#16809a)}.bigbtn.jp .ic{font-size:28px}.jprow{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:12px}.jprow .bigbtn.jp{grid-column:auto;font-size:16px;padding:12px 12px;gap:10px}.bigbtn.mtr{background:linear-gradient(150deg,#8a5a00,#c98a12)}
 .foot2{display:flex;gap:10px;margin-top:14px;position:sticky;bottom:-1px;background:var(--card);padding:10px 0 4px}.foot2 button{flex:1}
 .jpg{border-top:1px solid var(--line);padding:10px 0}.jpg:first-of-type{border-top:0}
 .jpgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
@@ -229,7 +229,7 @@ async function instDiag(){const el=$('#instDiag');if(!el)return;const row=(ok,t,
  $('#dcopy').onclick=()=>{const t=rep+'\n'+el.innerText.replace('Copy this check for Chief','');try{navigator.clipboard.writeText(t);toast('Copied – paste it in WhatsApp to the Chief')}catch(e){toast('Copy not allowed on this phone')}}}
 "use strict";
 /* ================= constants ================= */
-const VERSION='2.9.5';
+const VERSION='2.9.6';
 const CFG=Object.assign({SERVER_URL:'',VESSEL:'MT Front Duke'},window.APP_CONFIG||{});
 const RANKS=[['Master','Deck'],['Chief Officer','Deck'],['Second Officer','Deck'],['Third Officer','Deck'],['Deck Cadet','Deck'],['Safety Officer','Deck'],['Chief Engineer','Engine'],['Second Engineer','Engine'],['Third Engineer','Engine'],['Fourth Engineer','Engine'],['Electrical Engineer','Engine'],['ECR','Engine'],['CCR','Deck'],['Superintendent','Office'],['Yard visitor','Office']];
 const REPORT_RANKS=['Chief Engineer','Master','Chief Officer','Second Engineer','Electrical Engineer','Vessel Manager','ECR','CCR','Safety Officer'];
@@ -1619,10 +1619,10 @@ function renderSettings(){const all=S.entries.length;
 /* ================= home-screen layout (Chief edits, all phones get it) ================= */
 const LDEF={photo:'duke.jpg',px:50,py:50,zoom:1,photoH:230,order:['chat','sreports','meeting','timeline','spares','jobs','reports','photos','settings'],hidden:[],tileSize:'m',cols:3,textScale:100,creditSize:10.5,creditAlign:'right',swapBig:false,names:{}};
 const BUILTIN=[['ship1.jpg','Side view'],['duke.jpg','Bow quarter'],['ship3.jpg','Bow-on']];
-const BIGDEF={ask:'Ask me anything',askSub:'Jobs, spares, who does what',upd:'Update',updSub:'Voice or text + photos',jp:'Just Photos',jpSub:'Camera or gallery · comment optional',mtr:'Shore power',mtrSub:'ESB + shore meter photos',so:'Safety Officer',soSub:'Observations: photos + comments'};
+const BIGDEF={ask:'Ask me anything',askSub:'Jobs, spares, who does what',upd:'Update',updSub:'Voice or text + photos',jp:'Just Photos',jpSub:'Camera or gallery · comment optional',mtr:'Shore power',mtrSub:'ESB + shore meter photos',so:'Safety Officer',soSub:'Observations: photos + comments',cls:'Class observations',clsSub:'DNV list · close out with photos'};
 const TXTDEF={heroT:'MT Front Duke',heroS:'Second Special Survey · COSCO Zhoushan',cred1:'Conceptualized by CE',cred2:'Powered by Team Front Duke 2026'};
-const NMAX={askSub:50,updSub:50,jpSub:50,soSub:50,heroT:40,heroS:60,cred1:50,cred2:50};
-const TILEDEF={cobs:['🔎','Class observations',()=>COBS().length>0],chat:['💬','Chat',()=>!noChat()],sreports:['📑','Service reports'],meeting:['🎙️','Daily meeting'],timeline:['🕒','Timeline'],spares:['📦','Spares'],jobs:['🔧','Jobs'],reports:['📄','Reports'],photos:['🗂️','Extract photos',()=>canExtract()],settings:['⚙️','Settings']};
+const NMAX={askSub:50,updSub:50,jpSub:50,soSub:50,clsSub:50,heroT:40,heroS:60,cred1:50,cred2:50};
+const TILEDEF={chat:['💬','Chat',()=>!noChat()],sreports:['📑','Service reports'],meeting:['🎙️','Daily meeting'],timeline:['🕒','Timeline'],spares:['📦','Spares'],jobs:['🔧','Jobs'],reports:['📄','Reports'],photos:['🗂️','Extract photos',()=>canExtract()],settings:['⚙️','Settings']};
 let ED=null,IC=null;
 function lay(){const L=Object.assign({},LDEF,S.layout||{});const known=Object.keys(TILEDEF);
  L.order=(L.order||[]).filter(k=>known.includes(k));known.forEach(k=>{if(!L.order.includes(k))L.order.push(k)});
@@ -1641,7 +1641,8 @@ function bigHTML(L,edit){const at=edit?' data-ren="ask"':' data-go="ask"',ut=edi
  const jt=edit?' data-ren="jp"':' data-go="jphoto"',j=`<button class="bigbtn jp"${jt}><span class="ic">📷</span><span>${esc(tName(L,'jp'))}<small>${esc(tName(L,'jpSub'))}</small></span>${pen}</button>`;
  const mt=edit?' data-ren="mtr"':' data-go="meter"',m=`<button class="bigbtn jp mtr"${mt}><span class="ic">⚡</span><span>${esc(tName(L,'mtr'))}<small>${esc(tName(L,'mtrSub'))}</small></span>${pen}</button>`;
  const st=edit?' data-ren="so"':' data-go="safety"',sb=`<button class="bigbtn so"${st}><span class="ic">🦺</span><span>${esc(tName(L,'so'))}<small>${esc(tName(L,'soSub'))}</small></span>${pen}</button>`;
- return `<div class="big2">${L.swapBig?u+a:a+u}<div class="jprow">${j}${m}</div>${sb}</div>`}
+ const ct=edit?' data-ren="cls"':' data-go="cobs"',cb=(edit||COBS().length)?`<button class="bigbtn so cls"${ct}><span class="ic">🔎</span><span>${esc(tName(L,'cls'))}<small>${esc(tName(L,'clsSub'))}</small></span>${pen}</button>`:'';
+ return `<div class="big2">${L.swapBig?u+a:a+u}<div class="jprow">${j}${m}</div>${sb}${cb}</div>`}
 function tilesHTML(L,edit){const it=L.order.filter(k=>{const d=TILEDEF[k];return !d[2]||d[2]()}).filter(k=>edit||!L.hidden.includes(k));
  return `<div class="tiles ts-${L.tileSize}${edit?' editing':''}" id="tiles" style="grid-template-columns:repeat(${clamp(+L.cols||3,2,4)},1fr)">${it.map(k=>{const i=TILEDEF[k][0],l=esc(tName(L,k));const hid=L.hidden.includes(k);
   return edit?`<div class="tile${hid?' hid':''}" data-tid="${k}"><b>${i}</b>${l}${k==='settings'?'<span class="eye lock" title="Always shown">🔒</span>':`<span class="eye" data-eye="${k}">${hid?'🚫':'👁'}</span>`}<span class="ren">✏️</span></div>`:`<button class="tile" data-go="${k}"><b>${i}</b>${l}${k==='chat'?'<span class="tbadge" data-chatbadge style="display:none"></span>':''}</button>`}).join('')}</div>`}
