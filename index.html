@@ -34,6 +34,7 @@ label.l{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:14p
 .sync{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.14);border-radius:99px;padding:7px 12px;font-size:13px;font-weight:600;color:#fff}
 .badge{background:#ff4d4f;color:#fff;border-radius:99px;font-size:11px;padding:1px 7px;font-weight:700}
 main{padding:14px 16px;max-width:760px;margin:0 auto}
+.ynov{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px}.ynbox{background:var(--card);color:var(--ink);border-radius:14px;padding:16px;max-width:440px;width:100%}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
 .hero{position:relative;border-radius:22px;overflow:hidden;min-height:230px;background:linear-gradient(160deg,#0b2942 0%,#174d77 55%,#2b85c1 100%);color:#fff;padding:18px;display:flex;flex-direction:column;justify-content:flex-end;margin-bottom:14px}
 .hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -229,7 +230,7 @@ async function instDiag(){const el=$('#instDiag');if(!el)return;const row=(ok,t,
  $('#dcopy').onclick=()=>{const t=rep+'\n'+el.innerText.replace('Copy this check for Chief','');try{navigator.clipboard.writeText(t);toast('Copied – paste it in WhatsApp to the Chief')}catch(e){toast('Copy not allowed on this phone')}}}
 "use strict";
 /* ================= constants ================= */
-const VERSION='2.9.7';
+const VERSION='2.9.8';
 const CFG=Object.assign({SERVER_URL:'',VESSEL:'MT Front Duke'},window.APP_CONFIG||{});
 const RANKS=[['Master','Deck'],['Chief Officer','Deck'],['Second Officer','Deck'],['Third Officer','Deck'],['Deck Cadet','Deck'],['Safety Officer','Deck'],['Chief Engineer','Engine'],['Second Engineer','Engine'],['Third Engineer','Engine'],['Fourth Engineer','Engine'],['Electrical Engineer','Engine'],['ECR','Engine'],['CCR','Deck'],['Superintendent','Office'],['Yard visitor','Office']];
 const REPORT_RANKS=['Chief Engineer','Master','Chief Officer','Second Engineer','Electrical Engineer','Vessel Manager','ECR','CCR','Safety Officer'];
@@ -1056,13 +1057,13 @@ function meterDue(){if(!mreads('Shore').length||!canMeter()||meterOff()||new Dat
 // ESB vs Shore: same period (both previous readings on the same day) → difference
 function meterCmp(dt){const f=m=>{const C=mcalc(m);const c=C.filter(x=>x.i&&(x.e.mtype||'read')==='read'&&x.e.rdt===dt).pop();return c?{c,prev:C[c.i-1].e}:null};
  const a=f('ESB'),b=f('Shore');if(!a||!b||a.prev.rdt!==b.prev.rdt)return null;return {esb:a.c.units,shore:b.c.units,diff:r2(Math.abs(b.c.units-a.c.units)),from:a.prev.rdt}}
+const ynAsk=(h,t)=>new Promise(r=>{const d=document.createElement('div');d.className='ynov';d.innerHTML=`<div class="ynbox"><div class="h2">${esc(h)}</div><div class="s" style="margin-top:6px">${esc(t)}</div><div style="display:flex;gap:8px;margin-top:14px"><button class="ghost" id="ynN" style="flex:1">No – check</button><button id="ynY" style="flex:1">Yes – save anyway</button></div></div>`;document.body.appendChild(d);const f=v=>{d.remove();r(v)};d.querySelector('#ynY').onclick=()=>f(true);d.querySelector('#ynN').onclick=()=>f(false)});
 function renderMeter(){const pd=pairDue();if(!MR)MR={files:[],val:'',d:today(),t:nowTime(),m:pd?pd.m:'Shore',type:pd?pd.type:'read'};if(pd&&!MR.touched){MR.m=pd.m;MR.type=pd.type}
  const off=offOf(MR.m);if(off&&MR.type!=='reco')MR.type='reco';if(!off&&MR.type==='reco'&&!(pd&&pd.m===MR.m))MR.type='read';
- const CC={ESB:mcalc('ESB'),Shore:mcalc('Shore')},all=mreads(),C=CC[MR.m],lim=kwhLim();
+ const CC={ESB:mcalc('ESB'),Shore:mcalc('Shore')},all=mreads(),C=CC[MR.m];
  const sum=m=>{const X=CC[m],l=X[X.length-1];return l?`<div class="s" style="margin-top:6px"><b>${MNAME[m]}</b>: initial ${fnum(X[0].e.reading)} kWh (${esc(longD(X[0].e.rdt))}) · latest <b>${fnum(l.e.reading)}</b> kWh (${esc(longD(l.e.rdt))} ${esc(l.e.rtm)}, ${MTYPE[l.e.mtype||'read']}) · total <b>${fnum(l.cum||0)}</b> kWh · ${fh(l.chrs||0)} on shore power${l.offTot?' · disconnected '+fh(l.offTot):''}</div>`:`<div class="s" style="margin-top:6px"><b>${MNAME[m]}</b>: no reading yet</div>`};
- const cmp=meterCmp(today());
  shell('Shore power meters',all.length+' reading(s)'+(meterOff()?' · DISCONNECTED':''),`
- ${all.length?`<div class="card"><b>⚡ Summary</b>${sum('Shore')}${sum('ESB')}${cmp?`<div class="s" style="margin-top:6px;${cmp.diff>lim?'color:#b00020;font-weight:700':''}">Today ESB +${fnum(cmp.esb)} kWh · Shore +${fnum(cmp.shore)} kWh · difference ${fnum(cmp.diff)} kWh (limit ${fnum(lim)})</div>`:''}${meterOff()?'<div class="banner" style="margin-top:8px">🔌 Shore power is DISCONNECTED – enter both meter readings when it is reconnected</div>':''}</div>`:''}
+ ${all.length?`<div class="card"><b>⚡ Summary</b>${sum('Shore')}${sum('ESB')}${meterOff()?'<div class="banner" style="margin-top:8px">🔌 Shore power is DISCONNECTED – enter both meter readings when it is reconnected</div>':''}</div>`:''}
  ${pd?`<div class="banner">⚠️ ${MTYPE[pd.type]} was entered for the ${esc(MNAME[METERS.find(x=>x!==pd.m)])} – now take the ${esc(MNAME[pd.m])} photo and reading too.</div>`:''}
  ${canMeter()?`<div class="card"><b>New entry</b>
   <div class="seg" id="mmtr" style="margin-top:8px">${METERS.map(m=>`<button data-mm="${m}" class="${MR.m===m?'on':''}">${m==='ESB'?'🚢 Ship ESB':'🔌 Shore meter'}</button>`).join('')}</div>
@@ -1073,7 +1074,7 @@ function renderMeter(){const pd=pairDue();if(!MR)MR={files:[],val:'',d:today(),t
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div style="min-width:0"><label class="l">Date</label><input type="date" id="mtrd" value="${esc(MR.d)}" max="${today()}"></div><div style="min-width:0"><label class="l">Time</label><input type="time" id="mtrt" value="${esc(MR.t)}"></div></div>
   <label class="l">Remark (optional)</label><input id="mtrk" placeholder="e.g. yard shore cable shifted" value="${esc(MR.rk||'')}">
   <button id="mtrsave" style="width:100%;margin-top:12px">✔ Save ${esc(MR.m)} ${MTYPE[MR.type].toLowerCase()}</button></div>`:''}
- ${canReport()&&all.length?`<div class="card"><b>📄 Meter reading report</b><div class="s mut">Both meters: Word album (2 photos per row, date / time / kWh under each) + Excel (Shore, ESB and ESB-vs-Shore sheets, over-limit days in red).</div><button id="mrep" style="width:100%;margin-top:8px">📄 Make meter report (Word + Excel)</button><div class="xs mut" id="mrepm" style="margin-top:6px"></div></div>`:''}
+ ${canReport()&&all.length?`<div class="card"><b>📄 Meter reading report</b><div class="s mut">Both meters: Word album (2 photos per row, date / time / kWh under each) + Excel (Shore and ESB sheets).</div><button id="mrep" style="width:100%;margin-top:8px">📄 Make meter report (Word + Excel)</button><div class="xs mut" id="mrepm" style="margin-top:6px"></div></div>`:''}
  ${all.slice().reverse().map(e=>{const c=CC[mOf(e)].find(x=>x.e.id===e.id);return `<div class="entry Engine mtr-e" data-mid="${e.id}"><div class="who"><b>${esc(longD(e.rdt))} ${esc(e.rtm)}</b> · ${esc(e.rank)} – ${esc(e.name)} <span class="chip">${esc(mOf(e))}</span> <span class="chip ${e.mtype==='disc'?'bad':e.mtype==='reco'?'ok':''}">${MTYPE[e.mtype||'read']}</span></div>
   <div class="s"><b>${fnum(e.reading)} kWh</b>${c&&c.i?` · +${fnum(c.units)} kWh ${c.offh?'(disconnected '+fh(c.offh)+')':'in '+fh(c.hrs)} · cumulative <b>${fnum(c.cum)}</b> kWh / ${fh(c.chrs)}`:' · initial reading'}</div>${e.remark?`<div class="xs">${esc(e.remark)}</div>`:''}
   ${e.pending?'<span class="chip warn">📱 on phone – not sent yet</span>':''}${e.rejected?`<span class="chip bad">${esc(e.rejected)}</span>`:''}${e.test?'<span class="chip test">TEST</span>':''}${miniHTML(e)}
@@ -1093,18 +1094,15 @@ function renderMeter(){const pd=pairDue();if(!MR)MR={files:[],val:'',d:today(),t
   if(!/^\d+(\.\d+)?$/.test(v)){toast('Type the meter reading as a number, e.g. 125430');return}
   if(!MR.d||!MR.t){toast('Choose the date and time');return}if(MR.d>today()){toast('Date cannot be in the future');return}
   const val=+v,key=MR.d+' '+MR.t,L=mreads(MR.m);const prev=L.filter(e=>mdt(e)<=key).pop(),next=L.find(e=>mdt(e)>key);
-  if(prev&&val<prev.reading){toast(MR.m+' reading '+fnum(val)+' is LOWER than the previous '+MR.m+' reading '+fnum(prev.reading)+' ('+longD(prev.rdt)+' '+prev.rtm+'). Check the number.',6000);return}
-  if(next&&val>next.reading){toast(MR.m+' reading '+fnum(val)+' is HIGHER than the later '+MR.m+' reading '+fnum(next.reading)+' ('+longD(next.rdt)+' '+next.rtm+'). Check the number or the date / time.',6000);return}
+  if(prev&&val<prev.reading&&!await ynAsk('Lower than previous – save anyway?',MR.m+' reading '+fnum(val)+' is LOWER than the previous '+MR.m+' reading '+fnum(prev.reading)+' ('+longD(prev.rdt)+' '+prev.rtm+'). Consumed will show '+fnum(r2(val-prev.reading))+' kWh.'))return;
+  if(next&&val>next.reading&&!await ynAsk('Higher than a later reading – save anyway?',MR.m+' reading '+fnum(val)+' is HIGHER than the later '+MR.m+' reading '+fnum(next.reading)+' ('+longD(next.rdt)+' '+next.rtm+'). Check the date / time.'))return;
   if(next&&MR.type!=='read'){toast('Disconnected / Reconnected must be the latest entry – check the date / time',5000);return}
   const ty=MR.type,m=MR.m,e={id:'r'+uid(),kind:'meter',mtr:m,mtype:ty,dept:'Engine',perf:'',sec:'',ssec:'',rank:urank(),name:S.user.name,device:S.user.device,date:today(),time:nowTime(),ts:new Date().toISOString(),
    rdt:MR.d,rtm:MR.t,reading:val,unit:'kWh',remark:(MR.rk||'').trim(),text:MNAME[m]+' – '+MTYPE[ty]+': '+fnum(val)+' kWh ('+longD(MR.d)+' '+MR.t+')'+((MR.rk||'').trim()?' – '+MR.rk.trim():''),
    job:'',jobTitle:'',status:'',jst:'',test:!!S.testMode,files:MR.files,deleted:false,pending:true,updated:Date.now()};
   try{await saveEntry(e)}catch(err){toast('Could not save on this phone: '+err.message,5000);return}
   MR=null;toast(navigator.onLine?'✅ Saved – sending…':'📱 Saved on this phone – it will be sent when internet is back',3500,true);renderMeter();sendReceive('save');
-  if(ty==='read'){const c=meterCmp(e.rdt),lim=kwhLim();if(c&&c.diff>lim)sheet(`<div class="h2">⚠️ ESB and Shore meter do not agree</div><div class="s">${esc(longD(e.rdt))} – since the readings of ${esc(longD(c.from))}:</div>
-   <div class="kv" style="margin-top:8px"><div>Ship ESB meter</div><div>+${fnum(c.esb)} kWh</div><div>Shore meter</div><div>+${fnum(c.shore)} kWh</div><div>Difference</div><div><b style="color:#b00020">${fnum(c.diff)} kWh</b></div><div>Limit</div><div>${fnum(lim)} kWh${isChief()?' (change in Settings)':''}</div></div>
-   <div class="s mut" style="margin-top:8px">Check both readings and photos. If they are correct, tell the yard / Chief Engineer.</div><button id="mcok" style="width:100%;margin-top:10px">OK</button>`),$('#mcok').onclick=closeSheet;
-   else if(c)toast(`ESB +${fnum(c.esb)} · Shore +${fnum(c.shore)} kWh – difference ${fnum(c.diff)} kWh (within ${fnum(lim)})`,5000)}}}
+  }}
 async function meterReport(){const m=$('#mrepm'),b=$('#mrep');b.disabled=true;
  try{m.textContent='Sending latest readings…';await sendReceive(false);m.textContent='Building the meter report with photos – this can take a minute…';
   const r=await api('report',{kind:'meter',rank:S.user.rank,name:S.user.name},360000);const out=[];
@@ -1222,7 +1220,7 @@ function editEntry(id){const e=S.entries.find(x=>x.id===id);const E={jst:e.jst||
    const rcv=e.kind==='spares'?readRcv():null;if(typeof rcv==='string'){toast(rcv);return}
    let mv=null;if(e.kind==='meter'){const v=$('#emv').value.replace(/[, ]/g,''),d=$('#emd').value,t=$('#emt').value;if(!/^\d+(\.\d+)?$/.test(v)||!d||!t){toast('Reading must be a number, with date and time');return}
     const key=d+' '+t,L=mreads(mOf(e)).filter(x=>x.id!==e.id),pv=L.filter(x=>mdt(x)<=key).pop(),nx=L.find(x=>mdt(x)>key);
-    if(pv&&+v<pv.reading){toast('Lower than the previous reading '+fnum(pv.reading)+' – check',5000);return}if(nx&&+v>nx.reading){toast('Higher than the later reading '+fnum(nx.reading)+' – check',5000);return}mv={reading:+v,rdt:d,rtm:t}}
+    if(pv&&+v<pv.reading&&!await ynAsk('Lower than previous – save anyway?','Lower than the previous reading '+fnum(pv.reading)+'. Consumed will show '+fnum(r2(+v-pv.reading))+' kWh.'))return;if(nx&&+v>nx.reading&&!await ynAsk('Higher than a later reading – save anyway?','Higher than the later reading '+fnum(nx.reading)+'. Check the date / time.'))return;mv={reading:+v,rdt:d,rtm:t}}
    if($('#ejs')&&$('#ejs').value){const n={job:e.job,jst:$('#ejs').value,sub:$('#esb').value,stc:$('#estc').value.trim(),cdate:$('#ecdv').value,appr:$('#eapv').value};const bad=statusProblem(n);if(bad){toast(bad);return}
     e.jst=n.jst;e.sub=n.jst==='ip'?n.sub:'';e.stc=n.stc;e.cdate=n.jst==='co'?n.cdate:'';e.appr=n.jst==='ca'?n.appr:''}
    const ims2=ims.filter(f=>true);const caps=[...document.querySelectorAll('[data-ecap]')].map(i=>[i.dataset.ecap,i.value.trim()]);const need=e.kind==='meter'?0:Math.min(2,ims2.length);
@@ -1592,8 +1590,7 @@ function renderPhotos(){if(!canExtract()){go('home');return}const L=photoEntries
 function renderSettings(){const all=S.entries.length;
  shell('Settings',`App version ${VERSION}`,`<div class="card"><div class="kv"><div>Logged in</div><div>${esc(urank())} – ${esc(S.user.name)}${isChief()?' <span class="chip ok">Master account</span>':role()==='vm'?' <span class="chip">Vessel Manager</span>':''}</div><div>Department</div><div>${esc(S.user.dept)}</div>
  <div>Entries on phone</div><div>${all} (${pending()} not sent)</div><div>Last sync</div><div>${S.lastSync?new Date(S.lastSync).toLocaleString():'never'}</div><div>Records</div><div>${esc(D.built)} · ${D.jobs.length} jobs · ${D.orders.length} reqns</div></div></div>
- ${isChief()?`<div class="card"><b>⚡ ESB vs Shore meter</b><div class="s mut">Warn when the kWh used on the two meters (same period) differ by more than:</div><div style="display:flex;gap:8px;margin-top:8px;align-items:center"><input id="klim" inputmode="decimal" value="${kwhLim()}" style="width:110px"> <span>kWh</span><button id="klsave" class="sm">Save</button></div></div>`:''}
- ${isChief()?`<div class="card"><b>🧪 Test mode</b><div class="s mut">${S.testMode?'ON – every new entry is marked TEST on all phones.':'OFF – entries are live drydock records.'}</div><div style="display:flex;gap:8px;margin-top:8px"><button id="tmon" ${S.testMode?'disabled':''}>Turn ON</button><button class="ghost" id="tmoff" ${S.testMode?'':'disabled'}>Turn OFF</button></div>
+  ${isChief()?`<div class="card"><b>🧪 Test mode</b><div class="s mut">${S.testMode?'ON – every new entry is marked TEST on all phones.':'OFF – entries are live drydock records.'}</div><div style="display:flex;gap:8px;margin-top:8px"><button id="tmon" ${S.testMode?'disabled':''}>Turn ON</button><button class="ghost" id="tmoff" ${S.testMode?'':'disabled'}>Turn OFF</button></div>
  <button class="danger" id="purge" style="width:100%;margin-top:10px">🗑 Delete ALL test entries and their photos</button><div class="xs mut" style="margin-top:4px">Removes them from Google Sheet, Drive and every phone, and switches Test mode OFF. Cannot be undone.</div></div>`:''}
  ${isChief()?`<div class="card"><b>Daily email time (ship time)</b><div style="display:flex;gap:8px;margin-top:8px"><select id="rh">${[...Array(24).keys()].map(h=>`<option value="${h}" ${h===S.reportHour?'selected':''}>${pad(h)}:00</option>`).join('')}</select><button id="rhs">Save</button></div></div>`:''}
  ${isChief()?`<div class="card"><b>🎤 Voice words</b><div class="s mut">Words the phone types wrong when you talk. One per line: <b>heard = correct</b> (e.g. <i>sweater = strainer</i>). Fixed for all phones after Save. Common ones (VFD, EGCS, FDU, purifier, job numbers like 600.40) are already corrected.</div>
